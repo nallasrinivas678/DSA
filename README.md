@@ -5,7 +5,11 @@ Data Structures & Algorithms practice in JavaScript, organized by interview patt
 ## Notes
 
 - [DSA Patterns Cheat Sheet](notes/dsa-patterns-cheat-sheet.md) — full FAANG FAQ patterns cheat sheet in readable Markdown: every pattern with signals, core logic, why optimal, JavaScript templates, gotchas, FAQ order, warm-ups, BFS/DFS toolkit pages, and Byte Sized Algorithms visual lesson links.
-- [Important Notes](notes/important-notes.md) — canonical key pattern, Group Anagrams, shifted strings and modulo, Two Pointers gotchas, and dry-run exercises.
+- [Important Notes](notes/important-notes.md) — canonical key pattern, Group Anagrams, shifted strings and modulo, Two Pointers gotchas, dry-run exercises, Sliding Window variations/template, and Best Time to Buy and Sell Stock.
+
+## Visualizers
+
+- [Sliding Window Visualizer](visualizers/sliding-window/index.html) — interactive trace with play/step/scrub controls, L/R pointers, synchronized JavaScript code highlighting, state panel, and step log. Modes: longest no-repeat substring, at most K distinct, fixed-size maximum sum, minimum size subarray sum, and Best Time to Buy and Sell Stock. Open the HTML file in a browser, or serve the repo with GitHub Pages.
 
 ## Study order
 

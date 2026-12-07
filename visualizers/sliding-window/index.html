@@ -1,0 +1,1096 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light dark" />
+<link rel="icon" href="data:," />
+<title>Sliding Window Visualizer</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Patrick+Hand&family=Public+Sans:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    color-scheme: light dark;
+    --bg:#fdfdfb;
+    --grid-line:rgba(30,41,59,.055);
+    --panel:#ffffff;
+    --panel-2:#f7f7f2;
+    --ink:#1c1c1a;
+    --muted:#5c5c55;
+    --faint:#8a8a80;
+    --border:#2b2b28;
+    --soft-border:#d9d9d0;
+    --blue:#1d6fe0;
+    --blue-bg:#e3efff;
+    --blue-ink:#0b4fa8;
+    --amber:#d97706;
+    --amber-bg:#fdf0d7;
+    --green:#15803d;
+    --green-bg:#dcf2e2;
+    --rose:#be123c;
+    --rose-bg:#fde3e9;
+    --code-line:#dbeafe;
+    --chip:#1c1c1a;
+    --chip-ink:#ffffff;
+    --shadow:3px 4px 0 rgba(28,28,26,.12);
+    --radius:16px 5px 18px 6px / 6px 18px 5px 16px;
+    --radius-sm:10px 4px 12px 4px / 4px 12px 4px 10px;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --bg:#14161a;
+      --grid-line:rgba(226,232,240,.05);
+      --panel:#1d2026;
+      --panel-2:#23262e;
+      --ink:#f2f2ec;
+      --muted:#b8b8ae;
+      --faint:#8f8f86;
+      --border:#c9c9bf;
+      --soft-border:#3a3e47;
+      --blue:#6db3ff;
+      --blue-bg:#173a63;
+      --blue-ink:#bcdcff;
+      --amber:#fbbf24;
+      --amber-bg:#4a3510;
+      --green:#4ade80;
+      --green-bg:#14401f;
+      --rose:#fb7185;
+      --rose-bg:#4c1622;
+      --code-line:#1e3a5f;
+      --chip:#f2f2ec;
+      --chip-ink:#1c1c1a;
+      --shadow:3px 4px 0 rgba(0,0,0,.45);
+    }
+  }
+  *{box-sizing:border-box}
+  html{-webkit-text-size-adjust:100%}
+  body{
+    margin:0;
+    font-family:"Public Sans",system-ui,-apple-system,sans-serif;
+    color:var(--ink);
+    background:
+      linear-gradient(var(--grid-line) 1px, transparent 1px),
+      linear-gradient(90deg, var(--grid-line) 1px, transparent 1px),
+      var(--bg);
+    background-size:26px 26px;
+    line-height:1.45;
+  }
+  button,input{font:inherit;color:inherit}
+  button{cursor:pointer}
+  button:focus-visible,input:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+  .wrap{max-width:1180px;margin:0 auto;padding:20px 18px 44px}
+
+  /* ---------- header ---------- */
+  header.top{display:flex;flex-wrap:wrap;gap:14px 24px;align-items:flex-end;justify-content:space-between;margin:6px 0 16px}
+  h1{font-family:"Patrick Hand",cursive;font-weight:400;font-size:clamp(34px,5.4vw,50px);line-height:1.02;margin:0;letter-spacing:.2px}
+  h1 .hl{color:var(--blue)}
+  .core{margin:8px 0 0;max-width:640px;color:var(--muted);font-size:15.5px}
+  .core strong{color:var(--ink)}
+  .badges{display:flex;gap:8px;flex-wrap:wrap;padding-bottom:4px}
+  .badge{font-family:"IBM Plex Mono",monospace;font-size:12.5px;font-weight:600;border:1.5px solid var(--border);border-radius:999px;padding:5px 12px;background:var(--panel);transform:rotate(-1deg)}
+  .badge.b2{transform:rotate(1deg);background:var(--amber-bg)}
+  .badge.b3{background:var(--green-bg)}
+
+  /* ---------- mode tabs ---------- */
+  .tabs{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 16px}
+  .tab{
+    min-height:44px;padding:8px 14px;border:1.5px solid var(--border);background:var(--panel);
+    border-radius:var(--radius-sm);font-weight:600;font-size:14px;display:flex;align-items:center;gap:8px;
+    box-shadow:2px 2px 0 rgba(28,28,26,.10);text-align:left;
+  }
+  .tab .n{font-family:"IBM Plex Mono",monospace;font-size:11.5px;width:20px;height:20px;flex:0 0 20px;display:grid;place-items:center;border:1.5px solid var(--border);border-radius:50%}
+  .tab[aria-selected="true"]{background:var(--chip);color:var(--chip-ink)}
+  .tab[aria-selected="true"] .n{border-color:var(--chip-ink)}
+
+  /* ---------- workbench ---------- */
+  .workbench{display:grid;grid-template-columns:minmax(0,1.18fr) minmax(0,.82fr);gap:16px;align-items:start}
+  .panel{background:var(--panel);border:1.5px solid var(--border);border-radius:var(--radius);box-shadow:var(--shadow);padding:18px}
+  .panel + .panel{margin-top:16px}
+  .mode-title{font-family:"Patrick Hand",cursive;font-size:27px;line-height:1.1;margin:0}
+  .problem{color:var(--muted);margin:6px 0 0;font-size:14.5px}
+  .invariant{
+    margin-top:12px;background:var(--panel-2);border:1.5px dashed var(--faint);border-radius:var(--radius-sm);
+    padding:10px 13px;font-size:14px;display:flex;flex-wrap:wrap;gap:6px 16px;align-items:center;justify-content:space-between;
+  }
+  .invariant b{font-family:"IBM Plex Mono",monospace;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--blue-ink)}
+  .answer-chip{font-family:"IBM Plex Mono",monospace;font-weight:600;font-size:13px;background:var(--green-bg);border:1.5px solid var(--green);color:var(--ink);border-radius:999px;padding:4px 11px;white-space:nowrap}
+
+  /* input row */
+  .try{margin-top:14px;display:flex;flex-wrap:wrap;gap:9px;align-items:end}
+  .field{display:flex;flex-direction:column;gap:4px}
+  .field.grow{flex:1 1 180px}
+  .field label{font-family:"IBM Plex Mono",monospace;font-size:11.5px;color:var(--muted);letter-spacing:.04em}
+  .field input{
+    min-height:44px;border:1.5px solid var(--border);border-radius:var(--radius-sm);background:var(--panel);
+    padding:8px 12px;font-family:"IBM Plex Mono",monospace;font-size:15px;width:100%;
+  }
+  .field input.param{width:92px}
+  .btn{
+    min-height:44px;padding:8px 16px;border:1.5px solid var(--border);border-radius:999px;background:var(--panel);
+    font-weight:700;font-size:14px;display:inline-flex;align-items:center;gap:7px;justify-content:center;
+  }
+  .btn.primary{background:var(--chip);color:var(--chip-ink)}
+  .btn:disabled{opacity:.38;cursor:not-allowed}
+  .error{display:none;margin-top:10px;background:var(--rose-bg);border:1.5px solid var(--rose);border-radius:var(--radius-sm);padding:9px 12px;font-size:14px}
+  .error.show{display:block}
+
+  /* cells */
+  .stage{margin-top:20px;padding:6px 2px 2px}
+  .cells{display:flex;flex-wrap:wrap;gap:9px}
+  .cell-wrap{display:flex;flex-direction:column;align-items:center;gap:4px;flex:1 1 52px;max-width:76px;min-width:46px}
+  .ptr-row{height:24px;display:flex;gap:3px;align-items:center}
+  .ptr{font-family:"IBM Plex Mono",monospace;font-size:11px;font-weight:700;line-height:1;padding:4px 7px;border-radius:999px;border:1.5px solid var(--border)}
+  .ptr.L{background:var(--blue-bg);color:var(--blue-ink)}
+  .ptr.R{background:var(--amber-bg);color:var(--ink)}
+  .cell{
+    width:100%;aspect-ratio:1/1.08;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;
+    border:2px solid var(--soft-border);border-radius:13px 5px 14px 5px / 5px 14px 5px 13px;background:var(--panel);
+    transition:background .25s,border-color .25s,transform .25s;
+  }
+  .cell .val{font-family:"IBM Plex Mono",monospace;font-weight:600;font-size:clamp(17px,3.4vw,23px);line-height:1}
+  .cell .idx{font-family:"IBM Plex Mono",monospace;font-size:10.5px;color:var(--faint)}
+  .cell.in-window{border-color:var(--blue);background:var(--blue-bg)}
+  .cell.in-window.valid{border-color:var(--green);background:var(--green-bg)}
+  .cell.in-window.invalid{border-color:var(--rose);background:var(--rose-bg)}
+  .cell.in-window.building{border-color:var(--amber);background:var(--amber-bg)}
+  .cell.best{box-shadow:0 0 0 2px var(--panel),0 0 0 4.5px var(--green)}
+  .cell.focus{transform:translateY(-4px)}
+  .cell.leaving{border-style:dashed}
+  .best-tag{height:16px;font-family:"IBM Plex Mono",monospace;font-size:10px;font-weight:700;letter-spacing:.06em;color:var(--green);text-transform:uppercase}
+  .legend{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:10px;font-size:12.5px;color:var(--muted)}
+  .legend span{display:inline-flex;align-items:center;gap:6px}
+  .sw{width:15px;height:15px;border-radius:4px;border:2px solid var(--soft-border);display:inline-block}
+  .sw.v{border-color:var(--green);background:var(--green-bg)}
+  .sw.i{border-color:var(--rose);background:var(--rose-bg)}
+  .sw.b{border-color:var(--amber);background:var(--amber-bg)}
+  .sw.best{border-color:var(--green);box-shadow:0 0 0 2px var(--panel),0 0 0 3.5px var(--green)}
+
+  .window-line{margin-top:14px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-family:"IBM Plex Mono",monospace;font-size:14px}
+  .window-line .win{background:var(--panel-2);border:1.5px solid var(--soft-border);border-radius:8px;padding:5px 11px;font-weight:600;overflow-wrap:anywhere}
+  .validity{font-weight:700;font-size:12.5px;border-radius:999px;padding:5px 11px;border:1.5px solid var(--faint);color:var(--muted)}
+  .validity.ok{border-color:var(--green);background:var(--green-bg);color:var(--ink)}
+  .validity.bad{border-color:var(--rose);background:var(--rose-bg);color:var(--ink)}
+  .validity.mid{border-color:var(--amber);background:var(--amber-bg);color:var(--ink)}
+
+  .logline{
+    margin-top:14px;border-left:4px solid var(--blue);background:var(--panel-2);
+    border-radius:0 var(--radius-sm) var(--radius-sm) 0;padding:12px 14px;font-size:15.5px;min-height:52px;
+  }
+  .logline .phase{font-family:"IBM Plex Mono",monospace;font-size:11px;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:var(--blue-ink);display:block;margin-bottom:3px}
+
+  /* controls */
+  .controls{margin-top:16px;border-top:1.5px dashed var(--soft-border);padding-top:14px}
+  .scrub-row{display:flex;align-items:center;gap:12px}
+  .step-count{font-family:"IBM Plex Mono",monospace;font-size:12.5px;color:var(--muted);white-space:nowrap}
+  input[type="range"]{flex:1;min-width:0;accent-color:var(--ink);height:36px;cursor:pointer}
+  .btn-row{display:flex;flex-wrap:wrap;gap:9px;align-items:center;margin-top:4px}
+  .btn-row .spacer{flex:1}
+  .speed{display:flex;align-items:center;gap:8px;font-family:"IBM Plex Mono",monospace;font-size:12.5px;color:var(--muted)}
+  .speed input[type="range"]{width:104px;flex:none}
+  .icon{width:15px;height:15px;flex:0 0 15px}
+  .kbd-hint{margin-top:10px;font-size:12.5px;color:var(--faint)}
+  kbd{font-family:"IBM Plex Mono",monospace;font-size:11px;border:1px solid var(--soft-border);border-bottom-width:2.5px;border-radius:5px;padding:1px 6px;background:var(--panel-2);color:var(--muted)}
+
+  /* code + state */
+  .panel-head{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin-bottom:10px}
+  .panel-head h2{font-family:"Patrick Hand",cursive;font-weight:400;font-size:21px;margin:0}
+  .panel-head .file{font-family:"IBM Plex Mono",monospace;font-size:12px;color:var(--faint)}
+  .code{font-family:"IBM Plex Mono",monospace;font-size:13px;line-height:1.75}
+  .code .line{display:flex;gap:12px;padding:0 8px;border-radius:6px;white-space:pre-wrap;overflow-wrap:anywhere}
+  .code .ln{color:var(--faint);flex:0 0 18px;text-align:right;user-select:none;font-size:11.5px;padding-top:2px}
+  .code .line.active{background:var(--code-line);box-shadow:inset 3px 0 0 var(--blue);font-weight:600}
+  .state-grid{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+  .stat{background:var(--panel-2);border:1.5px solid var(--soft-border);border-radius:var(--radius-sm);padding:8px 11px;min-width:0}
+  .stat.wide{grid-column:1/-1}
+  .stat .k{font-family:"IBM Plex Mono",monospace;font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+  .stat .v{font-family:"IBM Plex Mono",monospace;font-weight:600;font-size:15.5px;overflow-wrap:anywhere}
+  .trace-log{max-height:196px;overflow-y:auto;display:flex;flex-direction:column;gap:2px;padding-right:2px}
+  .trace-log button{
+    text-align:left;border:none;background:none;border-radius:7px;padding:7px 9px;min-height:36px;
+    font-size:13px;color:var(--muted);display:flex;gap:9px;align-items:baseline;width:100%;
+  }
+  .trace-log button .tn{font-family:"IBM Plex Mono",monospace;font-size:11px;color:var(--faint);flex:0 0 22px}
+  .trace-log button.current{background:var(--code-line);color:var(--ink);font-weight:600}
+  .trace-log button:hover{background:var(--panel-2)}
+  .trace-log button.current:hover{background:var(--code-line)}
+
+  /* bottom sections */
+  .below{display:grid;grid-template-columns:minmax(0,1.18fr) minmax(0,.82fr);gap:16px;margin-top:16px;align-items:start}
+  .var-list{display:grid;grid-template-columns:1fr 1fr;gap:10px 20px;margin:0;padding:0;list-style:none}
+  .var-list li{font-size:14px;color:var(--muted);padding-left:16px;position:relative}
+  .var-list li::before{content:"";position:absolute;left:0;top:8px;width:7px;height:7px;border-radius:50%;background:var(--blue)}
+  .var-list li:nth-child(2)::before{background:var(--green)}
+  .var-list li:nth-child(3)::before{background:var(--amber)}
+  .var-list li:nth-child(4)::before{background:var(--rose)}
+  .var-list b{color:var(--ink)}
+  .var-list code,.template-note code{font-family:"IBM Plex Mono",monospace;font-size:12.5px;background:var(--panel-2);border:1px solid var(--soft-border);border-radius:5px;padding:0 5px}
+  .template-note{font-size:13.5px;color:var(--muted);margin:10px 0 0}
+  footer{margin-top:22px;text-align:center;color:var(--faint);font-size:13px;font-family:"IBM Plex Mono",monospace}
+  @media (prefers-reduced-motion: reduce){ .cell{transition:none} }
+  @media (max-width:980px){
+    .workbench,.below{grid-template-columns:minmax(0,1fr)}
+  }
+  @media (max-width:560px){
+    .wrap{padding:14px 12px 36px}
+    .panel{padding:15px 13px}
+    .tabs{display:grid;grid-template-columns:1fr 1fr}
+    .tab{font-size:13px;padding:8px 10px}
+    .var-list{grid-template-columns:1fr}
+    .cell-wrap{flex-basis:44px;min-width:42px}
+    .code{font-size:12.5px}
+    .speed input[type="range"]{width:82px}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div>
+      <h1>Sliding <span class="hl">Window</span>, traced</h1>
+      <p class="core">The core problem: <strong>find, count, or check contiguous subarrays / substrings</strong> that satisfy a condition — without recomputing overlapping windows from scratch. Expand <strong>right</strong>, maintain state, shrink <strong>left</strong> until valid, record the answer. Each index enters and leaves once, so it runs in O(n).</p>
+    </div>
+    <div class="badges" aria-hidden="true">
+      <span class="badge">O(n) time</span>
+      <span class="badge b2">expand → shrink → record</span>
+      <span class="badge b3">JS templates</span>
+    </div>
+  </header>
+
+  <nav class="tabs" id="tabs" role="tablist" aria-label="Sliding window variations"></nav>
+
+  <div class="workbench">
+    <section class="panel" aria-label="Visualization">
+      <h2 class="mode-title" id="modeTitle"></h2>
+      <p class="problem" id="modeProblem"></p>
+      <div class="invariant">
+        <span><b>Invariant</b>&nbsp; <span id="modeInvariant"></span></span>
+        <span class="answer-chip" id="answerChip"></span>
+      </div>
+
+      <form class="try" id="tryForm" novalidate>
+        <div class="field grow">
+          <label for="inputField" id="inputLabel">Try your own</label>
+          <input id="inputField" type="text" autocomplete="off" spellcheck="false">
+        </div>
+        <div class="field" id="paramFieldWrap">
+          <label for="paramField" id="paramLabel">k</label>
+          <input id="paramField" class="param" type="text" inputmode="numeric" autocomplete="off">
+        </div>
+        <button class="btn primary" type="submit">Rebuild trace</button>
+        <button class="btn" type="button" id="presetBtn">Preset</button>
+      </form>
+      <div class="error" id="errorBox" role="alert"></div>
+
+      <div class="stage">
+        <div class="cells" id="cells"></div>
+        <div class="legend" aria-hidden="true">
+          <span><span class="sw v"></span>valid window</span>
+          <span><span class="sw i"></span>invalid — shrink</span>
+          <span><span class="sw b"></span>building / checking</span>
+          <span><span class="sw best"></span>best window so far</span>
+        </div>
+        <div class="window-line">
+          <span class="win" id="windowText"></span>
+          <span class="validity" id="validityPill"></span>
+        </div>
+        <div class="logline" aria-live="polite">
+          <span class="phase" id="logPhase"></span>
+          <span id="logText"></span>
+        </div>
+      </div>
+
+      <div class="controls">
+        <div class="scrub-row">
+          <input type="range" id="scrubber" min="0" max="0" step="1" value="0" aria-label="Scrub through the trace">
+          <span class="step-count" id="stepCount"></span>
+        </div>
+        <div class="btn-row">
+          <button class="btn" id="resetBtn" type="button" aria-label="Reset to first step">
+            <svg class="icon" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M3 2v12H1.5V2H3zm11.5 1.2v9.6c0 .8-.9 1.3-1.6.9L5.4 8.9a1 1 0 0 1 0-1.8l7.5-4.8c.7-.4 1.6.1 1.6.9z"/></svg>
+            Reset
+          </button>
+          <button class="btn" id="prevBtn" type="button" aria-label="Step back">
+            <svg class="icon" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M11 2.5v11L3.5 8 11 2.5z"/></svg>
+            Back
+          </button>
+          <button class="btn primary" id="playBtn" type="button" aria-label="Play or pause">
+            <svg class="icon" id="playIcon" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M4 2.5v11L13 8 4 2.5z"/></svg>
+            <span id="playLabel">Play</span>
+          </button>
+          <button class="btn" id="nextBtn" type="button" aria-label="Step forward">
+            Step
+            <svg class="icon" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M5 2.5v11L12.5 8 5 2.5z"/></svg>
+          </button>
+          <span class="spacer"></span>
+          <label class="speed">speed
+            <input type="range" id="speed" min="0.5" max="2" step="0.25" value="1" aria-label="Playback speed">
+            <span id="speedLabel">1×</span>
+          </label>
+        </div>
+        <p class="kbd-hint">Keyboard: <kbd>←</kbd> <kbd>→</kbd> step · <kbd>Space</kbd> play / pause · click any log line to jump there</p>
+      </div>
+    </section>
+
+    <div>
+      <section class="panel" aria-label="Code">
+        <div class="panel-head"><h2>Code</h2><span class="file" id="codeFile">sliding-window.js</span></div>
+        <div class="code" id="codePanel"></div>
+      </section>
+      <section class="panel" aria-label="State">
+        <div class="panel-head"><h2>State</h2><span class="file">after this step</span></div>
+        <div class="state-grid" id="stateGrid"></div>
+      </section>
+      <section class="panel" aria-label="Trace log">
+        <div class="panel-head"><h2>Trace log</h2><span class="file" id="logCount"></span></div>
+        <div class="trace-log" id="traceLog"></div>
+      </section>
+    </div>
+  </div>
+
+  <div class="below">
+    <section class="panel" aria-label="Variations">
+      <div class="panel-head"><h2>The variations, at a glance</h2></div>
+      <ul class="var-list">
+        <li><b>Fixed-size window</b> — size <code>k</code> never changes. Add <code>nums[right]</code>, remove <code>nums[right-k]</code>. Max sum / average, permutation &amp; anagram checks.</li>
+        <li><b>Longest valid</b> — expand, shrink <em>while invalid</em>, then update best. No repeats, at most K distinct, max consecutive ones.</li>
+        <li><b>Shortest valid</b> — flip the loop: <em>while valid</em>, update best first, then shrink. Minimum window substring, min subarray sum.</li>
+        <li><b>Counting windows</b> — after shrinking to valid, add <code>right-left+1</code>. Exactly K = <code>atMost(K) − atMost(K−1)</code>.</li>
+        <li><b>Frequency-match</b> — track <code>need</code> vs <code>have</code> counts and how many are <code>formed</code>. Permutation in String, Find All Anagrams.</li>
+        <li><b>Monotonic deque</b> — deque holds indices in decreasing value order; front is the window maximum. Sliding Window Maximum.</li>
+        <li><b>Boundary case</b> — exact sum with <em>negative</em> numbers breaks monotonicity: shrinking may raise the sum. Use prefix sum + hash map instead.</li>
+        <li><b>Why it works</b> — validity must be monotonic: expanding breaks it predictably, shrinking restores it. That is the whole precondition.</li>
+      </ul>
+    </section>
+    <section class="panel" aria-label="Common template">
+      <div class="panel-head"><h2>Common template</h2><span class="file">longest valid</span></div>
+      <div class="code" id="templateCode"></div>
+      <p class="template-note">Most variable-window problems are this skeleton. The only real work is choosing the <b>state</b> (sum, counts, distinct, zeros…) and the <b>invalid condition</b>. Add and remove must be symmetric — delete zero counts so <code>counts.size</code> stays truthful.</p>
+    </section>
+  </div>
+
+  <footer>expand right · maintain state · shrink left · record answer</footer>
+</div>
+
+<script>
+"use strict";
+
+/* ============================================================
+   Trace builders. Each precomputes deterministic snapshots:
+   {left,right,valid,validLabel,best,bestL,bestR,stateLabel,
+    stateValue,extra:[[k,v]...],log,phase,line,focus,leaving}
+   valid: true | false | null (building/checking)
+   ============================================================ */
+
+function countsText(counts){
+  const parts = [];
+  counts.forEach(function(v,k){ if(v>0) parts.push(k + ":" + v); });
+  return parts.length ? "{ " + parts.join(", ") + " }" : "{ }";
+}
+function fmtWindow(items, l, r, isString){
+  if(r < 0 || r < l) return "∅";
+  const slice = items.slice(l, r+1);
+  return isString ? '"' + slice.join("") + '"' : "[" + slice.join(", ") + "]";
+}
+
+function buildLongest(s){
+  const items = s.split("");
+  const steps = [];
+  let left = 0, best = 0, bestL = -1, bestR = -1;
+  const counts = new Map();
+  function snap(o){
+    steps.push(Object.assign({
+      left:left, right:-1, valid:null, validLabel:"ready",
+      best:best, bestL:bestL, bestR:bestR,
+      stateLabel:"counts", stateValue:countsText(counts),
+      extra:[["distinct in window", String(Array.from(counts.values()).filter(function(v){return v>0;}).length)]],
+      focus:-1, leaving:-1
+    }, o));
+  }
+  snap({line:1, phase:"init", log:"Start with an empty window: left = 0, best = 0, counts = {}. right will sweep across the string once."});
+  for(let right=0; right<items.length; right++){
+    const ch = items[right];
+    snap({right:right, line:3, phase:"expand", focus:right, valid:null, validLabel:"expanding",
+      log:"Expand: right moves to index " + right + " ('" + ch + "'). The window is now [" + left + ".." + right + "] before updating state."});
+    counts.set(ch, (counts.get(ch)||0)+1);
+    const dup = counts.get(ch) > 1;
+    snap({right:right, line:4, phase:"add", focus:right,
+      valid:!dup, validLabel: dup ? "invalid — '" + ch + "' repeats" : "valid — no repeats",
+      log:"Add '" + ch + "' to counts → " + countsText(counts) + "." + (dup ? " Its count is 2, so the window is invalid and must shrink." : " No repeats, so the window stays valid.")});
+    if(dup){
+      snap({right:right, line:5, phase:"check", focus:right, valid:false, validLabel:"invalid — '" + ch + "' repeats",
+        log:"while counts.get('" + ch + "') > 1 is true → shrink from the left until the earlier '" + ch + "' leaves."});
+      while(counts.get(ch) > 1){
+        const outIdx = left;
+        const out = items[left++];
+        counts.set(out, counts.get(out)-1);
+        const stillBad = counts.get(ch) > 1;
+        snap({right:right, line:7, phase:"shrink", leaving:outIdx, focus:outIdx,
+          valid:!stillBad, validLabel: stillBad ? "still invalid" : "valid again",
+          log:"Shrink: remove '" + out + "' (index " + outIdx + "), left → " + left + ". counts = " + countsText(counts) + (stillBad ? ". Still invalid, keep shrinking." : ". The repeat is gone — window is valid again.")});
+      }
+    }
+    const len = right - left + 1;
+    const improved = len > best;
+    const prevBest = best;
+    if(improved){ best = len; bestL = left; bestR = right; }
+    snap({right:right, line:9, phase:"update best", focus:right, valid:true, validLabel:"valid — no repeats",
+      log:"Window " + fmtWindow(items,left,right,true) + " is valid, length " + len + ". best = max(" + prevBest + ", " + len + ") = " + best + (improved ? " — new best window." : " — best unchanged (earlier window kept).")});
+  }
+  snap({right:items.length-1, line:11, phase:"return", valid:true, validLabel:"done",
+    log:"right reached the end. Return best = " + best + (bestL>=0 ? ", from window " + fmtWindow(items,bestL,bestR,true) + " [" + bestL + ".." + bestR + "]." : ".")});
+  return {items:items, steps:steps, answer:String(best),
+    answerDetail: bestL>=0 ? fmtWindow(items,bestL,bestR,true) : ""};
+}
+
+function buildKDistinct(s, k){
+  const items = s.split("");
+  const steps = [];
+  let left = 0, best = 0, bestL = -1, bestR = -1;
+  const counts = new Map();
+  function snap(o){
+    steps.push(Object.assign({
+      left:left, right:-1, valid:null, validLabel:"ready",
+      best:best, bestL:bestL, bestR:bestR,
+      stateLabel:"counts", stateValue:countsText(counts),
+      extra:[["distinct (counts.size)", counts.size + " / k=" + k]],
+      focus:-1, leaving:-1
+    }, o));
+  }
+  snap({line:1, phase:"init", log:"Goal: longest substring with at most k=" + k + " distinct characters. left = 0, best = 0, counts = {}."});
+  for(let right=0; right<items.length; right++){
+    const ch = items[right];
+    snap({right:right, line:3, phase:"expand", focus:right, valid:null, validLabel:"expanding",
+      log:"Expand: right moves to index " + right + " ('" + ch + "'). Window before updating state: [" + left + ".." + right + "]."});
+    counts.set(ch, (counts.get(ch)||0)+1);
+    const bad = counts.size > k;
+    snap({right:right, line:4, phase:"add", focus:right,
+      valid:!bad, validLabel: bad ? "invalid — " + counts.size + " distinct > k" : "valid — " + counts.size + " distinct ≤ k",
+      log:"Add '" + ch + "' → counts = " + countsText(counts) + ", distinct = " + counts.size + (bad ? " > k=" + k + ", so shrink." : " ≤ k=" + k + ", window is valid.")});
+    if(bad){
+      snap({right:right, line:5, phase:"check", focus:right, valid:false, validLabel:"invalid — " + counts.size + " distinct > k",
+        log:"while counts.size > " + k + " is true → remove from the left until a character's count hits 0 and is deleted."});
+      while(counts.size > k){
+        const outIdx = left;
+        const out = items[left++];
+        counts.set(out, counts.get(out)-1);
+        let deleted = false;
+        if(counts.get(out) === 0){ counts.delete(out); deleted = true; }
+        const stillBad = counts.size > k;
+        snap({right:right, line:8, phase:"shrink", leaving:outIdx, focus:outIdx,
+          valid:!stillBad, validLabel: stillBad ? "still invalid — " + counts.size + " distinct" : "valid — " + counts.size + " distinct ≤ k",
+          log:"Shrink: remove '" + out + "' (index " + outIdx + "), left → " + left + (deleted ? ". Its count hit 0, so delete it — distinct drops to " + counts.size + "." : ". Its count is still " + counts.get(out) + ", so distinct stays " + counts.size + ".") + (stillBad ? " Keep shrinking." : " Window is valid again.")});
+      }
+    }
+    const len = right - left + 1;
+    const improved = len > best;
+    if(improved){ best = len; bestL = left; bestR = right; }
+    snap({right:right, line:10, phase:"update best", focus:right, valid:true, validLabel:"valid — " + counts.size + " distinct ≤ k",
+      log:"Window " + fmtWindow(items,left,right,true) + " has " + counts.size + " distinct, length " + len + ". best = " + best + (improved ? " — new best window." : " — unchanged.")});
+  }
+  snap({right:items.length-1, line:12, phase:"return", valid:true, validLabel:"done",
+    log:"Done. Return best = " + best + (bestL>=0 ? ", from " + fmtWindow(items,bestL,bestR,true) + " [" + bestL + ".." + bestR + "]." : ".")});
+  return {items:items, steps:steps, answer:String(best),
+    answerDetail: bestL>=0 ? fmtWindow(items,bestL,bestR,true) : ""};
+}
+
+function buildFixed(nums, k){
+  const items = nums.slice();
+  const steps = [];
+  let best = -Infinity, bestL = -1, bestR = -1, windowSum = 0;
+  function snap(o){
+    steps.push(Object.assign({
+      left:0, right:-1, valid:null, validLabel:"ready",
+      best:(best===-Infinity ? "—" : best), bestL:bestL, bestR:bestR,
+      stateLabel:"windowSum", stateValue:String(windowSum),
+      extra:[["window size target", "k = " + k]],
+      focus:-1, leaving:-1
+    }, o));
+  }
+  snap({line:1, phase:"init", log:"Fixed size k=" + k + ": the window never grows or shrinks freely — it slides. windowSum = 0, best = -Infinity."});
+  for(let right=0; right<items.length; right++){
+    let left = Math.max(0, right - k);
+    snap({left:left, right:right, line:2, phase:"expand", focus:right, valid:null, validLabel:"expanding",
+      log:"Expand: right moves to index " + right + " (value " + items[right] + ")." + (right>=k ? " The window temporarily holds " + (k+1) + " elements — the one at index " + (right-k) + " must leave." : "")});
+    windowSum += items[right];
+    const sizeNow = right - left + 1;
+    snap({left:left, right:right, line:3, phase:"add", focus:right,
+      valid: sizeNow===k ? true : (sizeNow>k ? false : null),
+      validLabel: sizeNow===k ? "full window (size k)" : (sizeNow>k ? "too wide — remove left" : "building — " + sizeNow + " of " + k),
+      log:"Add " + items[right] + ": windowSum = " + windowSum + "." + (sizeNow<k ? " Window not full yet (" + sizeNow + "/" + k + "), so no answer update." : sizeNow>k ? " Now remove the element that fell out." : " Window is exactly size " + k + ".")});
+    if(right >= k){
+      const outIdx = right - k;
+      windowSum -= items[outIdx];
+      left = outIdx + 1;
+      snap({left:left, right:right, line:4, phase:"slide", leaving:outIdx, focus:outIdx,
+        valid:true, validLabel:"full window (size k)",
+        log:"Slide: subtract nums[" + outIdx + "] = " + items[outIdx] + " (the element leaving). windowSum = " + windowSum + ", window is now " + fmtWindow(items,left,right,false) + ". No recomputing the overlap — that is the saving."});
+    }
+    if(right >= k-1){
+      const improved = windowSum > best;
+      const prevBest = best;
+      if(improved){ best = windowSum; bestL = left; bestR = right; }
+      snap({left:left, right:right, line:6, phase:"update best", focus:right, valid:true, validLabel:"full window (size k)",
+        log:"Full window " + fmtWindow(items,left,right,false) + " sums to " + windowSum + ". best = max(" + (prevBest===-Infinity ? "-∞" : prevBest) + ", " + windowSum + ") = " + best + (improved ? " — new best window." : " — unchanged.")});
+    }
+  }
+  snap({left:Math.max(0,items.length-k), right:items.length-1, line:9, phase:"return", valid:true, validLabel:"done",
+    log:"Done. Return best = " + best + (bestL>=0 ? ", from window " + fmtWindow(items,bestL,bestR,false) + " [" + bestL + ".." + bestR + "]." : ".")});
+  return {items:items, steps:steps, answer:String(best),
+    answerDetail: bestL>=0 ? fmtWindow(items,bestL,bestR,false) : ""};
+}
+
+function buildShortest(nums, target){
+  const items = nums.slice();
+  const steps = [];
+  let left = 0, sum = 0, best = Infinity, bestL = -1, bestR = -1;
+  function snap(o){
+    steps.push(Object.assign({
+      left:left, right:-1, valid:null, validLabel:"ready",
+      best:(best===Infinity ? "—" : best), bestL:bestL, bestR:bestR,
+      stateLabel:"sum", stateValue:String(sum),
+      extra:[["target", String(target)]],
+      focus:-1, leaving:-1
+    }, o));
+  }
+  snap({line:1, phase:"init", log:"Goal: shortest subarray with sum ≥ " + target + " (positive numbers only — that keeps shrinking predictable). left = 0, sum = 0, best = Infinity."});
+  for(let right=0; right<items.length; right++){
+    snap({right:right, line:2, phase:"expand", focus:right, valid:null, validLabel:"expanding",
+      log:"Expand: right moves to index " + right + " (value " + items[right] + ") looking for enough sum."});
+    sum += items[right];
+    const ok = sum >= target;
+    snap({right:right, line:3, phase:"add", focus:right,
+      valid: ok ? true : null,
+      validLabel: ok ? "valid — sum ≥ target, can shrink" : "not yet — sum < target",
+      log:"Add " + items[right] + ": sum = " + sum + (ok ? " ≥ " + target + ". Window is valid — now record it and try to shrink." : " < " + target + ". Not valid yet, keep expanding.")});
+    if(ok){
+      snap({right:right, line:4, phase:"check", focus:right, valid:true, validLabel:"valid — sum ≥ target",
+        log:"while sum >= " + target + " is true → this is the flipped loop: update best first, then shrink."});
+      while(sum >= target){
+        const len = right - left + 1;
+        const improved = len < best;
+        const prevBest = best;
+        if(improved){ best = len; bestL = left; bestR = right; }
+        snap({right:right, line:5, phase:"update best", focus:right, valid:true, validLabel:"valid — sum ≥ target",
+          log:"Valid window " + fmtWindow(items,left,right,false) + " sums to " + sum + ", length " + len + ". best = min(" + (prevBest===Infinity ? "∞" : prevBest) + ", " + len + ") = " + best + (improved ? " — new shortest." : " — unchanged.")});
+        const outIdx = left;
+        const out = items[left++];
+        sum -= out;
+        const stillOk = sum >= target;
+        snap({right:right, line:6, phase:"shrink", leaving:outIdx, focus:outIdx,
+          valid: stillOk ? true : null,
+          validLabel: stillOk ? "still valid — shrink more" : "below target — expand again",
+          log:"Shrink: remove " + out + " (index " + outIdx + "), left → " + left + ", sum = " + sum + (stillOk ? ". Still ≥ " + target + ", so loop again — a shorter window may exist." : ". Now below target, so stop shrinking and expand right again.")});
+      }
+    }
+  }
+  const answer = best===Infinity ? 0 : best;
+  snap({right:items.length-1, line:9, phase:"return", valid:true, validLabel:"done",
+    log: best===Infinity
+      ? "No window ever reached sum ≥ " + target + ", so return 0."
+      : "Done. Return best = " + best + ", from window " + fmtWindow(items,bestL,bestR,false) + " [" + bestL + ".." + bestR + "]."});
+  return {items:items, steps:steps, answer:String(answer),
+    answerDetail: bestL>=0 ? fmtWindow(items,bestL,bestR,false) : "no such subarray"};
+}
+
+function buildStock(prices){
+  const items = prices.slice();
+  const steps = [];
+  let left = 0, best = 0, bestL = -1, bestR = -1;
+  function snap(o){
+    steps.push(Object.assign({
+      left:left, right:0, valid:true, validLabel:"buy day ≤ sell day",
+      best:best, bestL:bestL, bestR:bestR,
+      stateLabel:"cheapest buy (prices[left])", stateValue:String(items[left]),
+      extra:[["best profit", String(best)]],
+      focus:-1, leaving:-1
+    }, o));
+  }
+  snap({line:1, phase:"init", focus:0,
+    log:"left = buy day (cheapest price so far), right = sell day. Start: buy candidate is day 0 at " + items[0] + ", best = 0."});
+  for(let right=1; right<items.length; right++){
+    snap({right:right, line:2, phase:"expand", focus:right, valid:null, validLabel:"checking sell day",
+      extra:[["sell price (prices[right])", String(items[right])], ["profit if sold today", String(items[right]-items[left])]],
+      log:"Expand: right moves to day " + right + ", price " + items[right] + ". Cheapest buy so far is " + items[left] + " (day " + left + ")."});
+    if(items[right] < items[left]){
+      const oldLeft = left;
+      left = right;
+      snap({right:right, line:4, phase:"reset buy", focus:right, leaving:oldLeft, valid:true, validLabel:"new cheapest buy",
+        log:items[right] + " < " + items[oldLeft] + ": found a cheaper buy day. Reset left → " + right + ". The old window is discarded — this price beats it for every future sell day."});
+    } else {
+      const profit = items[right] - items[left];
+      const improved = profit > best;
+      const prevBest = best;
+      if(improved){ best = profit; bestL = left; bestR = right; }
+      snap({right:right, line:6, phase:"update best", focus:right, valid:true, validLabel:"buy day ≤ sell day",
+        extra:[["sell price (prices[right])", String(items[right])], ["profit if sold today", String(profit)]],
+        log:"Sell today: profit = " + items[right] + " − " + items[left] + " = " + profit + ". best = max(" + prevBest + ", " + profit + ") = " + best + (improved ? " — new best trade (buy day " + left + ", sell day " + right + ")." : " — unchanged.")});
+    }
+  }
+  snap({right:items.length-1, line:9, phase:"return", valid:true, validLabel:"done",
+    log: best>0
+      ? "Done. Return best = " + best + " — buy at " + items[bestL] + " (day " + bestL + "), sell at " + items[bestR] + " (day " + bestR + ")."
+      : "Done. Prices never rose above an earlier buy, so return 0 — no trade."});
+  return {items:items, steps:steps, answer:String(best),
+    answerDetail: best>0 ? "buy " + items[bestL] + " → sell " + items[bestR] : "no profitable trade"};
+}
+
+/* ============================================================ modes */
+const MODES = [
+  {
+    id:"longest", tab:"Longest valid", file:"longest-substring.js",
+    title:"Longest Substring Without Repeating Characters",
+    problem:"Longest-valid window: expand right, shrink while the window is invalid (a repeat exists), then record the length.",
+    invariant:"After shrinking, window [left..right] contains no repeated character.",
+    inputLabel:"Try your own string", preset:"abcabcbb", param:null, isString:true,
+    code:[
+      "function lengthOfLongestSubstring(s) {",
+      "  let left = 0, best = 0;",
+      "  const counts = new Map();",
+      "  for (let right = 0; right < s.length; right++) {",
+      "    counts.set(s[right], (counts.get(s[right]) || 0) + 1);",
+      "    while (counts.get(s[right]) > 1) {",
+      "      const out = s[left++];",
+      "      counts.set(out, counts.get(out) - 1);",
+      "    }",
+      "    best = Math.max(best, right - left + 1);",
+      "  }",
+      "  return best;",
+      "}"
+    ],
+    build:function(input){ return buildLongest(input); }
+  },
+  {
+    id:"kdistinct", tab:"At most K distinct", file:"at-most-k-distinct.js",
+    title:"Longest Substring with At Most K Distinct",
+    problem:"Same longest-valid skeleton, different state and invalid condition: shrink while distinct characters exceed k. Counting variant: exactly K = atMost(K) − atMost(K−1).",
+    invariant:"After shrinking, counts.size ≤ k — deleting zero counts keeps size truthful.",
+    inputLabel:"Try your own string", preset:"eceba", param:{label:"k (max distinct)", preset:"2"}, isString:true,
+    code:[
+      "function longestAtMostKDistinct(s, k) {",
+      "  let left = 0, best = 0;",
+      "  const counts = new Map();",
+      "  for (let right = 0; right < s.length; right++) {",
+      "    counts.set(s[right], (counts.get(s[right]) || 0) + 1);",
+      "    while (counts.size > k) {",
+      "      const out = s[left++];",
+      "      counts.set(out, counts.get(out) - 1);",
+      "      if (counts.get(out) === 0) counts.delete(out);",
+      "    }",
+      "    best = Math.max(best, right - left + 1);",
+      "  }",
+      "  return best;",
+      "}"
+    ],
+    build:function(input, param){ return buildKDistinct(input, param); }
+  },
+  {
+    id:"fixed", tab:"Fixed-size window", file:"max-sum-fixed.js",
+    title:"Maximum Sum Subarray of Size K",
+    problem:"Fixed-size window: add the entering element, subtract the leaving one. The overlap is never recomputed — that is the O(n) saving over brute force.",
+    invariant:"Before each update, windowSum is the sum of exactly the last k elements.",
+    inputLabel:"Try your own numbers (comma-separated)", preset:"2, 1, 5, 1, 3, 2", param:{label:"k (window size)", preset:"3"}, isString:false,
+    code:[
+      "function maxSumFixedWindow(nums, k) {",
+      "  let windowSum = 0, best = -Infinity;",
+      "  for (let right = 0; right < nums.length; right++) {",
+      "    windowSum += nums[right];",
+      "    if (right >= k) windowSum -= nums[right - k];",
+      "    if (right >= k - 1) {",
+      "      best = Math.max(best, windowSum);",
+      "    }",
+      "  }",
+      "  return best;",
+      "}"
+    ],
+    build:function(input, param){ return buildFixed(input, param); }
+  },
+  {
+    id:"shortest", tab:"Shortest valid", file:"min-subarray-sum.js",
+    title:"Minimum Size Subarray Sum",
+    problem:"Shortest-valid window: the loop flips — while the window is valid, record it first, then shrink to try shorter. Positive numbers only.",
+    invariant:"sum always equals the sum of window [left..right]; shrinking only lowers it.",
+    inputLabel:"Try your own positive numbers", preset:"2, 3, 1, 2, 4, 3", param:{label:"target sum", preset:"7"}, isString:false,
+    code:[
+      "function minSubArrayLen(target, nums) {",
+      "  let left = 0, sum = 0, best = Infinity;",
+      "  for (let right = 0; right < nums.length; right++) {",
+      "    sum += nums[right];",
+      "    while (sum >= target) {",
+      "      best = Math.min(best, right - left + 1);",
+      "      sum -= nums[left++];",
+      "    }",
+      "  }",
+      "  return best === Infinity ? 0 : best;",
+      "}"
+    ],
+    build:function(input, param){ return buildShortest(input, param); }
+  },
+  {
+    id:"stock", tab:"Buy & sell stock", file:"max-profit.js",
+    title:"Best Time to Buy and Sell Stock",
+    problem:"The simplest window: left is the cheapest buy day so far, right is the sell day. A cheaper price resets the window instead of shrinking it step by step.",
+    invariant:"prices[left] is the minimum price before the current sell day.",
+    inputLabel:"Try your own prices", preset:"7, 1, 5, 3, 6, 4", param:null, isString:false,
+    code:[
+      "function maxProfit(prices) {",
+      "  let left = 0, best = 0;",
+      "  for (let right = 1; right < prices.length; right++) {",
+      "    if (prices[right] < prices[left]) {",
+      "      left = right;",
+      "    } else {",
+      "      best = Math.max(best, prices[right] - prices[left]);",
+      "    }",
+      "  }",
+      "  return best;",
+      "}"
+    ],
+    build:function(input){ return buildStock(input); }
+  }
+];
+
+const TEMPLATE = [
+  "function longestValidWindow(arr, k) {",
+  "  let left = 0, best = 0;",
+  "  const counts = new Map(); // window state",
+  "  for (let right = 0; right < arr.length; right++) {",
+  "    // 1. add arr[right] to state",
+  "    counts.set(arr[right], (counts.get(arr[right]) || 0) + 1);",
+  "    // 2. shrink while invalid (here: > k distinct)",
+  "    while (counts.size > k) {",
+  "      const out = arr[left++];",
+  "      counts.set(out, counts.get(out) - 1);",
+  "      if (counts.get(out) === 0) counts.delete(out);",
+  "    }",
+  "    // 3. window [left..right] is valid — record",
+  "    best = Math.max(best, right - left + 1);",
+  "  }",
+  "  return best;",
+  "}"
+];
+
+/* ============================================================ parsing */
+function parseInput(mode, raw, rawParam){
+  let param = null;
+  if(mode.param){
+    if(!/^-?\d+$/.test(String(rawParam).trim()))
+      return {error: mode.param.label + " must be a whole number."};
+    param = parseInt(rawParam, 10);
+  }
+  if(mode.isString){
+    let s = String(raw).trim();
+    if((s.startsWith('"') && s.endsWith('"')) || (s.startsWith("'") && s.endsWith("'")))
+      s = s.slice(1, -1);
+    if(!s) return {error:"Enter a string first — for example abcabcbb."};
+    if(s.length > 14) return {error:"Keep it to 14 characters or fewer so the window stays readable."};
+    if(!/^[A-Za-z0-9]+$/.test(s)) return {error:"Use letters and digits only, with no spaces — for example abcabcbb."};
+    if(mode.id === "kdistinct" && (param < 1 || param > 14))
+      return {error:"k must be between 1 and 14."};
+    return {input:s, param:param};
+  }
+  let t = String(raw).trim().replace(/^\[/, "").replace(/\]$/, "");
+  if(!t) return {error:"Enter some numbers first — for example 2, 1, 5, 1, 3, 2."};
+  const parts = t.split(/[\s,]+/).filter(Boolean);
+  if(parts.length > 12) return {error:"Keep it to 12 numbers or fewer so the window stays readable."};
+  const nums = [];
+  for(const p of parts){
+    if(!/^-?\d+$/.test(p)) return {error:"\"" + p + "\" is not a whole number. Use comma-separated integers."};
+    const n = parseInt(p, 10);
+    if(n < -99 || n > 999) return {error:"Keep numbers between -99 and 999."};
+    nums.push(n);
+  }
+  if(mode.id === "fixed"){
+    if(param < 1) return {error:"k (window size) must be at least 1."};
+    if(param > nums.length) return {error:"k = " + param + " is larger than the array length (" + nums.length + ") — no full window exists."};
+  }
+  if(mode.id === "shortest"){
+    if(nums.some(function(n){ return n <= 0; }))
+      return {error:"This variation needs positive numbers only — with negatives, shrinking no longer reliably lowers the sum (use prefix sum + hash map instead)."};
+    if(param < 1) return {error:"Target sum must be at least 1."};
+  }
+  if(mode.id === "stock" && nums.some(function(n){ return n < 0; }))
+    return {error:"Prices can't be negative — use 0 or positive whole numbers."};
+  return {input:nums, param:param};
+}
+
+/* ============================================================ app state */
+const $ = function(id){ return document.getElementById(id); };
+const modeState = MODES.map(function(mode){
+  const parsed = parseInput(mode, mode.preset, mode.param ? mode.param.preset : "");
+  return {
+    inputText: mode.preset,
+    paramText: mode.param ? mode.param.preset : "",
+    trace: mode.build(parsed.input, parsed.param),
+    step: 0
+  };
+});
+let current = 0;
+let playing = false;
+let timer = null;
+let speed = 1;
+
+function mode(){ return MODES[current]; }
+function state(){ return modeState[current]; }
+function step(){ return state().trace.steps[state().step]; }
+
+function renderTabs(){
+  const nav = $("tabs");
+  nav.innerHTML = "";
+  MODES.forEach(function(m, i){
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "tab";
+    b.setAttribute("role", "tab");
+    b.setAttribute("aria-selected", i === current ? "true" : "false");
+    b.innerHTML = '<span class="n">' + (i+1) + '</span><span></span>';
+    b.querySelector("span:last-child").textContent = m.tab;
+    b.addEventListener("click", function(){ switchMode(i); });
+    nav.appendChild(b);
+  });
+}
+
+function renderCode(){
+  const panel = $("codePanel");
+  panel.innerHTML = "";
+  mode().code.forEach(function(text, i){
+    const row = document.createElement("div");
+    row.className = "line" + (i === step().line ? " active" : "");
+    const ln = document.createElement("span"); ln.className = "ln"; ln.textContent = i+1;
+    const tx = document.createElement("span"); tx.textContent = text;
+    row.appendChild(ln); row.appendChild(tx);
+    panel.appendChild(row);
+  });
+  $("codeFile").textContent = mode().file;
+}
+
+function renderTemplate(){
+  const panel = $("templateCode");
+  panel.innerHTML = "";
+  TEMPLATE.forEach(function(text, i){
+    const row = document.createElement("div");
+    row.className = "line";
+    const ln = document.createElement("span"); ln.className = "ln"; ln.textContent = i+1;
+    const tx = document.createElement("span"); tx.textContent = text;
+    row.appendChild(ln); row.appendChild(tx);
+    panel.appendChild(row);
+  });
+}
+
+function renderCells(){
+  const st = step();
+  const items = state().trace.items;
+  const box = $("cells");
+  box.innerHTML = "";
+  items.forEach(function(val, i){
+    const wrap = document.createElement("div");
+    wrap.className = "cell-wrap";
+    const ptr = document.createElement("div");
+    ptr.className = "ptr-row";
+    if(i === st.left && st.right >= 0){
+      const p = document.createElement("span"); p.className = "ptr L"; p.textContent = "L"; ptr.appendChild(p);
+    }
+    if(i === st.right){
+      const p = document.createElement("span"); p.className = "ptr R"; p.textContent = "R"; ptr.appendChild(p);
+    }
+    const cell = document.createElement("div");
+    let cls = "cell";
+    const inWindow = st.right >= 0 && i >= st.left && i <= st.right;
+    if(inWindow){
+      cls += " in-window " + (st.valid === true ? "valid" : st.valid === false ? "invalid" : "building");
+    }
+    if(st.bestL >= 0 && i >= st.bestL && i <= st.bestR) cls += " best";
+    if(i === st.focus) cls += " focus";
+    if(i === st.leaving) cls += " leaving";
+    cell.className = cls;
+    const v = document.createElement("span"); v.className = "val"; v.textContent = val;
+    const ix = document.createElement("span"); ix.className = "idx"; ix.textContent = i;
+    cell.appendChild(v); cell.appendChild(ix);
+    const tag = document.createElement("div");
+    tag.className = "best-tag";
+    tag.textContent = (st.bestL >= 0 && i === st.bestL) ? "best ↓" : "";
+    wrap.appendChild(ptr); wrap.appendChild(cell); wrap.appendChild(tag);
+    box.appendChild(wrap);
+  });
+
+  const len = st.right >= st.left && st.right >= 0 ? st.right - st.left + 1 : 0;
+  $("windowText").textContent = st.right < 0
+    ? "window [ ] = ∅ · length 0"
+    : "window [" + st.left + ".." + st.right + "] = " + fmtWindow(items, st.left, st.right, mode().isString) + " · length " + len;
+  const pill = $("validityPill");
+  pill.textContent = st.validLabel;
+  pill.className = "validity " + (st.valid === true ? "ok" : st.valid === false ? "bad" : "mid");
+  $("logPhase").textContent = st.phase;
+  $("logText").textContent = st.log;
+}
+
+function renderState(){
+  const st = step();
+  const items = state().trace.items;
+  const len = st.right >= st.left && st.right >= 0 ? st.right - st.left + 1 : 0;
+  const rows = [
+    ["left", st.right < 0 ? "0" : String(st.left)],
+    ["right", st.right < 0 ? "—" : String(st.right)],
+    ["window", st.right < 0 ? "∅" : fmtWindow(items, st.left, st.right, mode().isString)],
+    ["window length", String(len)],
+    [st.stateLabel, st.stateValue]
+  ];
+  (st.extra || []).forEach(function(pair){ rows.push(pair); });
+  rows.push(["best answer so far", String(st.best)]);
+  rows.push(["best window", st.bestL >= 0 ? fmtWindow(items, st.bestL, st.bestR, mode().isString) + " [" + st.bestL + ".." + st.bestR + "]" : "—"]);
+  const grid = $("stateGrid");
+  grid.innerHTML = "";
+  rows.forEach(function(pair, i){
+    const d = document.createElement("div");
+    d.className = "stat" + (i >= 2 ? " wide" : "");
+    const k = document.createElement("div"); k.className = "k"; k.textContent = pair[0];
+    const v = document.createElement("div"); v.className = "v"; v.textContent = pair[1];
+    d.appendChild(k); d.appendChild(v);
+    grid.appendChild(d);
+  });
+}
+
+function renderLog(){
+  const box = $("traceLog");
+  box.innerHTML = "";
+  state().trace.steps.forEach(function(s, i){
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = i === state().step ? "current" : "";
+    const n = document.createElement("span"); n.className = "tn"; n.textContent = i+1;
+    const t = document.createElement("span"); t.textContent = s.phase + " — " + s.log;
+    b.appendChild(n); b.appendChild(t);
+    b.addEventListener("click", function(){ pause(); goTo(i); });
+    box.appendChild(b);
+  });
+  $("logCount").textContent = state().trace.steps.length + " steps";
+  const cur = box.querySelector(".current");
+  if(cur) box.scrollTop = Math.max(0, cur.offsetTop - box.clientHeight/2 + cur.clientHeight/2);
+}
+
+function renderControls(){
+  const total = state().trace.steps.length;
+  const scrub = $("scrubber");
+  scrub.max = total - 1;
+  scrub.value = state().step;
+  $("stepCount").textContent = "step " + (state().step + 1) + " / " + total;
+  $("prevBtn").disabled = state().step === 0;
+  $("nextBtn").disabled = state().step === total - 1;
+  $("playLabel").textContent = playing ? "Pause" : (state().step === total - 1 ? "Replay" : "Play");
+  $("playIcon").innerHTML = playing
+    ? '<path d="M3.5 2.5h3.4v11H3.5zM9.1 2.5h3.4v11H9.1z"/>'
+    : '<path d="M4 2.5v11L13 8 4 2.5z"/>';
+}
+
+function render(){
+  const m = mode();
+  $("modeTitle").textContent = m.title;
+  $("modeProblem").textContent = m.problem;
+  $("modeInvariant").textContent = m.invariant;
+  const tr = state().trace;
+  $("answerChip").textContent = "answer → " + tr.answer + (tr.answerDetail ? "  (" + tr.answerDetail + ")" : "");
+  renderTabs();
+  renderCells();
+  renderCode();
+  renderState();
+  renderLog();
+  renderControls();
+}
+
+function goTo(i){
+  const total = state().trace.steps.length;
+  state().step = Math.max(0, Math.min(total - 1, i));
+  render();
+}
+function pause(){
+  playing = false;
+  if(timer){ clearInterval(timer); timer = null; }
+  renderControls();
+}
+function play(){
+  const total = state().trace.steps.length;
+  if(state().step >= total - 1) state().step = 0;
+  playing = true;
+  if(timer) clearInterval(timer);
+  timer = setInterval(function(){
+    if(state().step >= state().trace.steps.length - 1){ pause(); render(); return; }
+    state().step++;
+    render();
+    if(state().step >= state().trace.steps.length - 1) pause(), render();
+  }, Math.round(1150 / speed));
+  render();
+}
+
+function switchMode(i){
+  pause();
+  current = i;
+  const m = mode();
+  $("inputLabel").textContent = m.inputLabel;
+  $("inputField").value = state().inputText;
+  $("paramFieldWrap").style.display = m.param ? "" : "none";
+  if(m.param){
+    $("paramLabel").textContent = m.param.label;
+    $("paramField").value = state().paramText;
+  }
+  hideError();
+  render();
+}
+
+function showError(msg){
+  const box = $("errorBox");
+  box.textContent = msg;
+  box.classList.add("show");
+}
+function hideError(){ $("errorBox").classList.remove("show"); }
+
+function rebuild(){
+  const m = mode();
+  const rawInput = $("inputField").value;
+  const rawParam = m.param ? $("paramField").value : "";
+  const parsed = parseInput(m, rawInput, rawParam);
+  if(parsed.error){ showError(parsed.error); return; }
+  hideError();
+  pause();
+  state().inputText = rawInput;
+  state().paramText = rawParam;
+  state().trace = m.build(parsed.input, parsed.param);
+  state().step = 0;
+  render();
+}
+
+$("tryForm").addEventListener("submit", function(e){ e.preventDefault(); rebuild(); });
+$("presetBtn").addEventListener("click", function(){
+  const m = mode();
+  $("inputField").value = m.preset;
+  if(m.param) $("paramField").value = m.param.preset;
+  rebuild();
+});
+$("playBtn").addEventListener("click", function(){ playing ? (pause(), render()) : play(); });
+$("nextBtn").addEventListener("click", function(){ pause(); goTo(state().step + 1); });
+$("prevBtn").addEventListener("click", function(){ pause(); goTo(state().step - 1); });
+$("resetBtn").addEventListener("click", function(){ pause(); goTo(0); });
+function onScrub(e){ const v = parseInt(e.target.value, 10); pause(); goTo(v); }
+$("scrubber").addEventListener("input", onScrub);
+$("scrubber").addEventListener("change", onScrub);
+function onSpeed(e){
+  speed = parseFloat(e.target.value);
+  $("speedLabel").textContent = (speed % 1 === 0 ? speed.toFixed(0) : speed) + "×";
+  if(playing) play();
+}
+$("speed").addEventListener("input", onSpeed);
+$("speed").addEventListener("change", onSpeed);
+document.addEventListener("keydown", function(e){
+  const t = e.target;
+  if(t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.tagName === "SELECT" || t.isContentEditable)) return;
+  if(e.key === "ArrowRight"){ e.preventDefault(); pause(); goTo(state().step + 1); }
+  else if(e.key === "ArrowLeft"){ e.preventDefault(); pause(); goTo(state().step - 1); }
+  else if(e.key === " " && t.tagName !== "BUTTON"){
+    e.preventDefault();
+    playing ? (pause(), render()) : play();
+  }
+});
+
+renderTemplate();
+switchMode(0);
+</script>
+</body>
+</html>
