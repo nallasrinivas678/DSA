@@ -112,7 +112,62 @@ It works when validity is monotonic: expanding can break the condition in a pred
 6. **Monotonic deque window:** Sliding Window Maximum/Minimum. Deque stores indices in decreasing/increasing value order; front is the answer.
 7. **Boundary cases:** exact sum with negatives -> prefix sum + hash map; window median -> two heaps / ordered multiset.
 
-### Common template: longest valid window
+### Common template generalized from Longest Substring
+
+Longest Substring Without Repeating Characters is the anchor example:
+
+- **State:** `seen`, the set of characters currently in the window.
+- **Expand:** move `right` and add `s[right]`.
+- **Invalid condition:** the character being added is already in `seen` (duplicate).
+- **Shrink:** remove `s[left]` and advance `left` until the duplicate is gone.
+- **Update:** after shrinking, `[left, right]` is valid, so answer candidate is `right - left + 1`.
+
+Canonical form (shrink-before-add version of the same logic):
+
+```js
+function lengthOfLongestSubstring(s) {
+  const seen = new Set();
+  let left = 0;
+  let best = 0;
+
+  for (let right = 0; right < s.length; right++) {
+    while (seen.has(s[right])) {
+      seen.delete(s[left]);
+      left++;
+    }
+    seen.add(s[right]);
+    best = Math.max(best, right - left + 1);
+  }
+  return best;
+}
+```
+
+Generalize by replacing only four things: **state**, **add**, **remove**, and **invalid condition**. The pointer rhythm stays the same.
+
+```js
+function slidingWindow(arr) {
+  let left = 0;
+  let best = 0;
+  const state = new Map(); // or sum, Set, zeros, maxFreq, formed, ...
+
+  for (let right = 0; right < arr.length; right++) {
+    // 1. EXPAND: add arr[right] to state
+    addToState(arr[right]);
+
+    // 2. SHRINK: restore validity
+    while (isInvalid(state)) {
+      removeFromState(arr[left]);
+      left++;
+    }
+
+    // 3. UPDATE: window [left, right] is valid here
+    best = Math.max(best, right - left + 1);
+  }
+  return best;
+}
+```
+
+Concrete longest-valid version (at most `k` distinct):
 
 ```js
 function longestValidWindow(arr, k) {
@@ -124,7 +179,7 @@ function longestValidWindow(arr, k) {
     // 1. Add arr[right] to state
     counts.set(arr[right], (counts.get(arr[right]) || 0) + 1);
 
-    // 2. Shrink while invalid (example: more than k distinct)
+    // 2. Shrink while invalid (more than k distinct)
     while (counts.size > k) {
       const out = arr[left++];
       counts.set(out, counts.get(out) - 1);
@@ -138,7 +193,24 @@ function longestValidWindow(arr, k) {
 }
 ```
 
-Adaptation rules: change the state (sum / counts / distinct / zeros), change the invalid condition, keep add/remove symmetric. For shortest valid, flip the loop: while valid, update answer first, then remove `arr[left++]`. For counting at-most windows, add `right - left + 1` after shrinking to valid.
+How each variation changes the template:
+
+| Variation | State | Shrink condition | Answer update |
+|---|---|---|---|
+| Longest valid | counts / Set / zeros / maxFreq | while invalid | after shrink: `max(best, right-left+1)` |
+| Shortest valid | sum / need-have-formed | while valid | before each shrink: `min(best, right-left+1)` |
+| Counting at-most K | counts / sum | while invalid (> K) | after shrink: `count += right-left+1` |
+| Fixed size k | sum / counts | remove `arr[right-k]` when `right >= k` | when window size == k |
+| Frequency match | need / have / formed | depends: fixed k or shortest valid | when `formed == need.size` |
+
+Gotchas:
+
+- Add/remove must be symmetric: whatever expand adds, shrink must undo exactly.
+- Delete zero counts from frequency maps, or `counts.size` (distinct count) stays wrong.
+- Update timing is the variation: longest updates after shrinking to valid; shortest updates while still valid, before shrinking.
+- `right - left + 1` is the window length; prefer it over `seen.size`/`counts.size`, which only equal length when all elements are unique.
+- The template needs monotonic validity. Exact-sum with negatives breaks it: shrinking does not reliably restore validity, so use prefix sum + hash map.
+- Each index enters and leaves once, so total work is O(n) even though there is a nested `while`.
 
 ### Best Time to Buy and Sell Stock
 
