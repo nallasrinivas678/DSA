@@ -353,7 +353,7 @@
       <div class="panel-head"><h2>The variations, at a glance</h2></div>
       <ul class="var-list">
         <li><b>Fixed-size window</b> — size <code>k</code> never changes. Add <code>nums[right]</code>, remove <code>nums[right-k]</code>. Max sum / average, permutation &amp; anagram checks.</li>
-        <li><b>Longest valid</b> — expand, shrink <em>while invalid</em>, then update best. No repeats, at most K distinct, max consecutive ones.</li>
+        <li><b>Longest valid</b> — expand, shrink <em>while invalid</em>, then update best. No repeats, at most K distinct, character replacement (<code>length − maxFreq ≤ k</code>), max consecutive ones.</li>
         <li><b>Shortest valid</b> — flip the loop: <em>while valid</em>, update best first, then shrink. Minimum window substring, min subarray sum.</li>
         <li><b>Counting windows</b> — after shrinking to valid, add <code>right-left+1</code>. Exactly K = <code>atMost(K) − atMost(K−1)</code>.</li>
         <li><b>Frequency-match</b> — track <code>need</code> vs <code>have</code> counts and how many are <code>formed</code>. Permutation in String, Find All Anagrams.</li>
@@ -490,6 +490,79 @@ function buildKDistinct(s, k){
   }
   snap({right:items.length-1, line:12, phase:"return", valid:true, validLabel:"done",
     log:"Done. Return best = " + best + (bestL>=0 ? ", from " + fmtWindow(items,bestL,bestR,true) + " [" + bestL + ".." + bestR + "]." : ".")});
+  return {items:items, steps:steps, answer:String(best),
+    answerDetail: bestL>=0 ? fmtWindow(items,bestL,bestR,true) : ""};
+}
+
+function buildCharReplacement(s, k){
+  const items = s.split("");
+  const steps = [];
+  let left = 0, best = 0, bestL = -1, bestR = -1, maxFreq = 0;
+  const counts = new Map();
+  function actualMax(){
+    let m = 0;
+    counts.forEach(function(v){ if(v > m) m = v; });
+    return m;
+  }
+  function snap(o){
+    const right = (o.right === undefined ? -1 : o.right);
+    const len = right >= 0 ? right - left + 1 : 0;
+    const showRepl = ["maxFreq", "check", "shrink", "update best", "return"].indexOf(o.phase) !== -1;
+    steps.push(Object.assign({
+      left:left, right:-1, valid:null, validLabel:"ready",
+      best:best, bestL:bestL, bestR:bestR,
+      stateLabel:"counts", stateValue:countsText(counts),
+      extra:[
+        ["maxFreq (never decreases)", String(maxFreq)],
+        ["actual max in window", String(actualMax())],
+        ["replacements (len − maxFreq)", showRepl ? (len - maxFreq) + " / k=" + k : "—"]
+      ],
+      focus:-1, leaving:-1
+    }, o));
+  }
+  snap({line:1, phase:"init", log:"Goal: longest substring you can make all one character by replacing at most k=" + k + " characters. Keep the most frequent character, replace the rest: replacements = windowLength − maxFreq. left = 0, best = 0, maxFreq = 0."});
+  for(let right=0; right<items.length; right++){
+    const ch = items[right];
+    snap({right:right, line:3, phase:"expand", focus:right, valid:null, validLabel:"expanding",
+      log:"Expand: right moves to index " + right + " ('" + ch + "'). Window before updating state: [" + left + ".." + right + "]."});
+    counts.set(ch, (counts.get(ch)||0)+1);
+    snap({right:right, line:4, phase:"add", focus:right, valid:null, validLabel:"added — update maxFreq",
+      log:"Add '" + ch + "' → counts = " + countsText(counts) + ". Its count is now " + counts.get(ch) + "; next, fold that into maxFreq. Don't pick the target character upfront — the majority emerges from maxFreq."});
+    const prevMax = maxFreq;
+    maxFreq = Math.max(maxFreq, counts.get(ch));
+    const lenNow = right - left + 1;
+    const repl = lenNow - maxFreq;
+    const bad = repl > k;
+    snap({right:right, line:5, phase:"maxFreq", focus:right,
+      valid:!bad, validLabel: bad ? "invalid — " + repl + " replacements > k" : "valid — " + repl + " replacements ≤ k",
+      log:"maxFreq = max(" + prevMax + ", " + counts.get(ch) + ") = " + maxFreq + (maxFreq > prevMax ? " — a new majority high." : " — unchanged.") + " Replacements needed = length " + lenNow + " − maxFreq " + maxFreq + " = " + repl + (bad ? " > k=" + k + ", so shrink." : " ≤ k=" + k + ", window passes.")});
+    if(bad){
+      snap({right:right, line:6, phase:"check", focus:right, valid:false, validLabel:"invalid — " + repl + " replacements > k",
+        log:"while (right − left + 1) − maxFreq > " + k + " is true (" + lenNow + " − " + maxFreq + " = " + repl + ") → shrink from the left."});
+      while((right - left + 1) - maxFreq > k){
+        const outIdx = left;
+        const out = items[left++];
+        counts.set(out, counts.get(out)-1);
+        const lenAfter = right - left + 1;
+        const replAfter = lenAfter - maxFreq;
+        const stillBad = replAfter > k;
+        const stale = actualMax() < maxFreq;
+        snap({right:right, line:8, phase:"shrink", leaving:outIdx, focus:outIdx,
+          valid:!stillBad, validLabel: stillBad ? "still invalid — " + replAfter + " replacements > k" : "passes check — " + replAfter + " replacements ≤ k",
+          log:"Shrink: remove '" + out + "' (index " + outIdx + "), left → " + left + ". counts = " + countsText(counts) + ". maxFreq stays " + maxFreq + " — it is never decreased on shrink" + (stale ? ", so it is now stale (actual max in window is " + actualMax() + ")" : "") + ". Replacements by the formula = " + lenAfter + " − " + maxFreq + " = " + replAfter + (stillBad ? " > k, keep shrinking." : " ≤ k, stop shrinking.")});
+      }
+    }
+    const len = right - left + 1;
+    const improved = len > best;
+    const prevBest = best;
+    if(improved){ best = len; bestL = left; bestR = right; }
+    const staleNow = actualMax() < maxFreq;
+    snap({right:right, line:10, phase:"update best", focus:right, valid:true,
+      validLabel:"passes check — " + (len - maxFreq) + " replacements ≤ k",
+      log:"Window " + fmtWindow(items,left,right,true) + " passes the check (length " + len + " − maxFreq " + maxFreq + " = " + (len - maxFreq) + " ≤ k=" + k + "). best = max(" + prevBest + ", " + len + ") = " + best + (improved ? " — new best window." : " — unchanged.") + (staleNow ? " Note: maxFreq is stale here (actual max is " + actualMax() + "), so this window may not truly be fixable within k — but at length " + len + " it cannot beat the best already found, so the answer stays correct. A longer answer would need a genuinely higher maxFreq." : "")});
+  }
+  snap({right:items.length-1, line:12, phase:"return", valid:true, validLabel:"done",
+    log:"Done. Return best = " + best + (bestL>=0 ? ", from " + fmtWindow(items,bestL,bestR,true) + " [" + bestL + ".." + bestR + "] — keep its majority character and replace at most " + k + " other character(s)." : ".")});
   return {items:items, steps:steps, answer:String(best),
     answerDetail: bestL>=0 ? fmtWindow(items,bestL,bestR,true) : ""};
 }
@@ -685,6 +758,30 @@ const MODES = [
     build:function(input, param){ return buildKDistinct(input, param); }
   },
   {
+    id:"charreplace", tab:"Character replacement", file:"character-replacement.js",
+    title:"Longest Repeating Character Replacement",
+    problem:"Longest-valid window where you may replace at most k characters: keep the window's most frequent character and replace the rest, so replacements needed = windowLength − maxFreq. Shrink while that exceeds k.",
+    invariant:"After shrinking, (right − left + 1) − maxFreq ≤ k. maxFreq never decreases, so it can go stale — the trace flags when it does.",
+    inputLabel:"Try your own string", preset:"AABABBA", param:{label:"k (max replacements)", preset:"1"}, isString:true,
+    code:[
+      "function characterReplacement(s, k) {",
+      "  let left = 0, best = 0, maxFreq = 0;",
+      "  const counts = new Map();",
+      "  for (let right = 0; right < s.length; right++) {",
+      "    counts.set(s[right], (counts.get(s[right]) || 0) + 1);",
+      "    maxFreq = Math.max(maxFreq, counts.get(s[right]));",
+      "    while ((right - left + 1) - maxFreq > k) {",
+      "      const out = s[left++];",
+      "      counts.set(out, counts.get(out) - 1);",
+      "    }",
+      "    best = Math.max(best, right - left + 1);",
+      "  }",
+      "  return best;",
+      "}"
+    ],
+    build:function(input, param){ return buildCharReplacement(input, param); }
+  },
+  {
     id:"fixed", tab:"Fixed-size window", file:"max-sum-fixed.js",
     title:"Maximum Sum Subarray of Size K",
     problem:"Fixed-size window: add the entering element, subtract the leaving one. The overlap is never recomputed — that is the O(n) saving over brute force.",
@@ -786,6 +883,8 @@ function parseInput(mode, raw, rawParam){
     if(!/^[A-Za-z0-9]+$/.test(s)) return {error:"Use letters and digits only, with no spaces — for example abcabcbb."};
     if(mode.id === "kdistinct" && (param < 1 || param > 14))
       return {error:"k must be between 1 and 14."};
+    if(mode.id === "charreplace" && (param < 0 || param > 14))
+      return {error:"k (max replacements) must be between 0 and 14."};
     return {input:s, param:param};
   }
   let t = String(raw).trim().replace(/^\[/, "").replace(/\]$/, "");

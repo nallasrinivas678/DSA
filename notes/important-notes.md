@@ -212,6 +212,53 @@ Gotchas:
 - The template needs monotonic validity. Exact-sum with negatives breaks it: shrinking does not reliably restore validity, so use prefix sum + hash map.
 - Each index enters and leaves once, so total work is O(n) even though there is a nested `while`.
 
+### Longest Repeating Character Replacement
+
+Apply the common template by defining validity. Keep the most frequent character in the window and replace everything else:
+
+```text
+replacements needed = windowLength - maxFrequency
+valid when replacements needed <= k
+```
+
+- **State:** frequency counts + `maxFreq` (count of the most frequent character in the window).
+- **Expand:** add `s[right]`, update its count and `maxFreq`.
+- **Invalid:** `(right - left + 1) - maxFreq > k`.
+- **Shrink:** remove `s[left]`, advance `left`, until valid.
+- **Update:** after shrinking, `best = max(best, right - left + 1)`.
+
+```js
+function characterReplacement(s, k) {
+  const counts = new Map();
+  let left = 0;
+  let maxFreq = 0;
+  let best = 0;
+
+  for (let right = 0; right < s.length; right++) {
+    const ch = s[right];
+    counts.set(ch, (counts.get(ch) || 0) + 1);
+    maxFreq = Math.max(maxFreq, counts.get(ch));
+
+    while ((right - left + 1) - maxFreq > k) {
+      const out = s[left];
+      counts.set(out, counts.get(out) - 1);
+      left++;
+    }
+
+    best = Math.max(best, right - left + 1);
+  }
+  return best;
+}
+```
+
+Example: `"AABABBA"`, `k = 1` -> 4 (`"AABA"`, replace the B). `"ABAB"`, `k = 2` -> 4.
+
+Gotchas:
+
+- Do not pick the target character upfront; `maxFreq` lets the window majority emerge dynamically.
+- `maxFreq` is never decreased on shrink, intentionally. A stale high `maxFreq` can make the current window look valid when it strictly is not, but that window cannot beat a valid window already found, so `best` stays correct. It only grows when a genuinely larger frequency appears, the only time a longer answer becomes possible.
+- O(n) time, O(alphabet) space.
+
 ### Best Time to Buy and Sell Stock
 
 Simple window: `left` = cheapest buy day so far, `right` = sell day. Expand right; if `prices[right] < prices[left]`, reset `left = right`; otherwise profit is `prices[right] - prices[left]`. Invariant: `prices[left]` is the minimum price before the sell day. O(n) time, O(1) space. Decreasing prices return 0.
