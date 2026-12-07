@@ -96,6 +96,54 @@ Include length so `""` and `"a"` do not collide. All single letters share key `"
 4. Domino pairs: `[[1,2],[2,1],[1,1],[1,2],[2,2]]` -> 3 equivalent pairs.
 5. Direction vectors: `[[2,2],[3,3],[-1,-1],[2,4],[1,2],[0,5],[0,-2]]` -> groups by reduced direction `(1,1)`, `(1,2)`, `(0,1)`.
 
+## Sliding Window pattern
+
+Core problem: find/count/check **contiguous** subarrays or substrings satisfying a condition, without recomputing overlapping windows from scratch. Maintain a window `[left, right]` plus its state (sum, frequency map, distinct count, max frequency). Expand `right` and add the new element; shrink `left` and remove elements when validity breaks. Each index enters and leaves at most once, so O(n).
+
+It works when validity is monotonic: expanding can break the condition in a predictable way and shrinking can restore it. It does not directly work for exact-sum subarrays with negative numbers (use prefix sum + hash map) or non-contiguous subsequences.
+
+### Variations
+
+1. **Fixed-size window (size k):** Maximum Average Subarray, Permutation in String, Find All Anagrams. Add right, remove `right - k`.
+2. **Variable window, longest valid:** Longest Substring Without Repeating Characters, Longest Repeating Character Replacement, Fruit Into Baskets, Max Consecutive Ones III. Shrink while invalid, then update answer.
+3. **Variable window, shortest valid:** Minimum Size Subarray Sum (positive numbers), Minimum Window Substring. While valid, update answer, then shrink.
+4. **Counting windows:** subarrays with at most K distinct / sum <= K (non-negative). After making window valid, add `right - left + 1`. Exactly K = atMost(K) - atMost(K - 1).
+5. **Frequency-match window:** need/have/formed counts for Permutation in String, Find All Anagrams, Minimum Window Substring.
+6. **Monotonic deque window:** Sliding Window Maximum/Minimum. Deque stores indices in decreasing/increasing value order; front is the answer.
+7. **Boundary cases:** exact sum with negatives -> prefix sum + hash map; window median -> two heaps / ordered multiset.
+
+### Common template: longest valid window
+
+```js
+function longestValidWindow(arr, k) {
+  let left = 0;
+  let best = 0;
+  const counts = new Map(); // window state
+
+  for (let right = 0; right < arr.length; right++) {
+    // 1. Add arr[right] to state
+    counts.set(arr[right], (counts.get(arr[right]) || 0) + 1);
+
+    // 2. Shrink while invalid (example: more than k distinct)
+    while (counts.size > k) {
+      const out = arr[left++];
+      counts.set(out, counts.get(out) - 1);
+      if (counts.get(out) === 0) counts.delete(out);
+    }
+
+    // 3. Window [left, right] is valid here
+    best = Math.max(best, right - left + 1);
+  }
+  return best;
+}
+```
+
+Adaptation rules: change the state (sum / counts / distinct / zeros), change the invalid condition, keep add/remove symmetric. For shortest valid, flip the loop: while valid, update answer first, then remove `arr[left++]`. For counting at-most windows, add `right - left + 1` after shrinking to valid.
+
+### Best Time to Buy and Sell Stock
+
+Simple window: `left` = cheapest buy day so far, `right` = sell day. Expand right; if `prices[right] < prices[left]`, reset `left = right`; otherwise profit is `prices[right] - prices[left]`. Invariant: `prices[left]` is the minimum price before the sell day. O(n) time, O(1) space. Decreasing prices return 0.
+
 ## Study method
 
 Patterns first, not random problems. For each problem: struggle 15 minutes max, read the solution, close everything and re-solve from scratch, revisit on day 3 and day 7. Talk out loud: brute force, repeated work, invariant, complexity, edge cases.
