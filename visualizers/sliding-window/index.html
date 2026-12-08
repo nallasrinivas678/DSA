@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <meta name="color-scheme" content="light dark" />
 <link rel="icon" href="data:," />
-<title>Sliding Window Visualizer</title>
+<title>DSA Pattern Visualizer — Sliding Window &amp; Two Pointers</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Patrick+Hand&family=Public+Sans:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
@@ -92,6 +92,15 @@
   .badge.b2{transform:rotate(1deg);background:var(--amber-bg)}
   .badge.b3{background:var(--green-bg)}
 
+  [hidden]{display:none !important}
+
+  /* ---------- pattern switcher ---------- */
+  .pattern-switch{display:inline-flex;flex-wrap:wrap;gap:4px;border:1.5px solid var(--border);border-radius:999px;background:var(--panel);padding:4px;margin:2px 0 14px;box-shadow:var(--shadow)}
+  .pattern-btn{min-height:44px;padding:8px 18px;border:none;border-radius:999px;background:none;font-weight:700;font-size:15px;display:inline-flex;align-items:center;gap:8px}
+  .pattern-btn .count{font-family:"IBM Plex Mono",monospace;font-size:11.5px;font-weight:600;color:var(--muted)}
+  .pattern-btn[aria-selected="true"]{background:var(--chip);color:var(--chip-ink)}
+  .pattern-btn[aria-selected="true"] .count{color:var(--chip-ink);opacity:.75}
+
   /* ---------- mode tabs ---------- */
   .tabs{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 16px}
   .tab{
@@ -114,7 +123,7 @@
     padding:10px 13px;font-size:14px;display:flex;flex-wrap:wrap;gap:6px 16px;align-items:center;justify-content:space-between;
   }
   .invariant b{font-family:"IBM Plex Mono",monospace;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--blue-ink)}
-  .answer-chip{font-family:"IBM Plex Mono",monospace;font-weight:600;font-size:13px;background:var(--green-bg);border:1.5px solid var(--green);color:var(--ink);border-radius:999px;padding:4px 11px;white-space:nowrap}
+  .answer-chip{font-family:"IBM Plex Mono",monospace;font-weight:600;font-size:13px;background:var(--green-bg);border:1.5px solid var(--green);color:var(--ink);border-radius:999px;padding:4px 11px;max-width:100%;overflow-wrap:anywhere}
 
   /* input row */
   .try{margin-top:14px;display:flex;flex-wrap:wrap;gap:9px;align-items:end}
@@ -143,21 +152,33 @@
   .ptr{font-family:"IBM Plex Mono",monospace;font-size:11px;font-weight:700;line-height:1;padding:4px 7px;border-radius:999px;border:1.5px solid var(--border)}
   .ptr.L{background:var(--blue-bg);color:var(--blue-ink)}
   .ptr.R{background:var(--amber-bg);color:var(--ink)}
+  .ptr.I{background:var(--green-bg);color:var(--ink)}
+  .cells.dense .cell-wrap{flex-basis:36px;min-width:32px;max-width:48px}
+  .cells.dense .cell .val{font-size:15px}
   .cell{
+    position:relative;overflow:hidden;
     width:100%;aspect-ratio:1/1.08;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;
     border:2px solid var(--soft-border);border-radius:13px 5px 14px 5px / 5px 14px 5px 13px;background:var(--panel);
-    transition:background .25s,border-color .25s,transform .25s;
+    transition:background .25s,border-color .25s,transform .25s,opacity .25s;
   }
-  .cell .val{font-family:"IBM Plex Mono",monospace;font-weight:600;font-size:clamp(17px,3.4vw,23px);line-height:1}
-  .cell .idx{font-family:"IBM Plex Mono",monospace;font-size:10.5px;color:var(--faint)}
+  .cell .bar{position:absolute;left:7px;right:7px;bottom:5px;background:var(--blue);opacity:.16;border-radius:3px 3px 0 0;pointer-events:none}
+  .cell .val{position:relative;z-index:1;font-family:"IBM Plex Mono",monospace;font-weight:600;font-size:clamp(17px,3.4vw,23px);line-height:1}
+  .cell .idx{position:relative;z-index:1;font-family:"IBM Plex Mono",monospace;font-size:10.5px;color:var(--faint)}
   .cell.in-window{border-color:var(--blue);background:var(--blue-bg)}
   .cell.in-window.valid{border-color:var(--green);background:var(--green-bg)}
   .cell.in-window.invalid{border-color:var(--rose);background:var(--rose-bg)}
   .cell.in-window.building{border-color:var(--amber);background:var(--amber-bg)}
   .cell.best{box-shadow:0 0 0 2px var(--panel),0 0 0 4.5px var(--green)}
+  .cell.pointed{border-color:var(--blue);background:var(--blue-bg)}
+  .cell.pointed.valid{border-color:var(--green);background:var(--green-bg)}
+  .cell.pointed.invalid{border-color:var(--rose);background:var(--rose-bg)}
+  .cell.pointed.building{border-color:var(--amber);background:var(--amber-bg)}
+  .cell.marked{border-color:var(--green);background:var(--green-bg)}
+  .cell.eliminated{opacity:.36}
   .cell.focus{transform:translateY(-4px)}
   .cell.leaving{border-style:dashed}
   .best-tag{height:16px;font-family:"IBM Plex Mono",monospace;font-size:10px;font-weight:700;letter-spacing:.06em;color:var(--green);text-transform:uppercase}
+  .best-tag.water-tag{color:var(--blue-ink);text-transform:none;letter-spacing:0}
   .legend{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:10px;font-size:12.5px;color:var(--muted)}
   .legend span{display:inline-flex;align-items:center;gap:6px}
   .sw{width:15px;height:15px;border-radius:4px;border:2px solid var(--soft-border);display:inline-block}
@@ -207,6 +228,7 @@
   .stat .v{font-family:"IBM Plex Mono",monospace;font-weight:600;font-size:15.5px;overflow-wrap:anywhere}
   .trace-log{max-height:196px;overflow-y:auto;display:flex;flex-direction:column;gap:2px;padding-right:2px}
   .trace-log button{
+    flex:0 0 auto;
     text-align:left;border:none;background:none;border-radius:7px;padding:7px 9px;min-height:36px;
     font-size:13px;color:var(--muted);display:flex;gap:9px;align-items:baseline;width:100%;
   }
@@ -223,6 +245,12 @@
   .var-list li:nth-child(2)::before{background:var(--green)}
   .var-list li:nth-child(3)::before{background:var(--amber)}
   .var-list li:nth-child(4)::before{background:var(--rose)}
+  .var-list li:nth-child(5)::before{background:var(--blue)}
+  .var-list li:nth-child(6)::before{background:var(--green)}
+  .var-list li:nth-child(7)::before{background:var(--amber)}
+  .var-list li:nth-child(8)::before{background:var(--rose)}
+  .var-list li:nth-child(9)::before{background:var(--blue)}
+  .var-list li:nth-child(10)::before{background:var(--green)}
   .var-list b{color:var(--ink)}
   .var-list code,.template-note code{font-family:"IBM Plex Mono",monospace;font-size:12.5px;background:var(--panel-2);border:1px solid var(--soft-border);border-radius:5px;padding:0 5px}
   .template-note{font-size:13.5px;color:var(--muted);margin:10px 0 0}
@@ -233,6 +261,8 @@
   }
   @media (max-width:560px){
     .wrap{padding:14px 12px 36px}
+    .pattern-switch{display:flex}
+    .pattern-btn{flex:1 1 0;justify-content:center;padding:8px 10px;font-size:14px;text-align:center}
     .panel{padding:15px 13px}
     .tabs{display:grid;grid-template-columns:1fr 1fr}
     .tab{font-size:13px;padding:8px 10px}
@@ -247,15 +277,20 @@
 <div class="wrap">
   <header class="top">
     <div>
-      <h1>Sliding <span class="hl">Window</span>, traced</h1>
-      <p class="core">The core problem: <strong>find, count, or check contiguous subarrays / substrings</strong> that satisfy a condition — without recomputing overlapping windows from scratch. Expand <strong>right</strong>, maintain state, shrink <strong>left</strong> until valid, record the answer. Each index enters and leaves once, so it runs in O(n).</p>
+      <h1 id="pageTitle">Sliding <span class="hl">Window</span>, traced</h1>
+      <p class="core" id="coreText">The core problem: <strong>find, count, or check contiguous subarrays / substrings</strong> that satisfy a condition — without recomputing overlapping windows from scratch. Expand <strong>right</strong>, maintain state, shrink <strong>left</strong> until valid, record the answer. Each index enters and leaves once, so it runs in O(n).</p>
     </div>
     <div class="badges" aria-hidden="true">
-      <span class="badge">O(n) time</span>
-      <span class="badge b2">expand → shrink → record</span>
+      <span class="badge" id="badgeTime">O(n) time</span>
+      <span class="badge b2" id="badgeMid">expand → shrink → record</span>
       <span class="badge b3">JS templates</span>
     </div>
   </header>
+
+  <div class="pattern-switch" role="tablist" aria-label="Pattern">
+    <button class="pattern-btn" id="patternSliding" type="button" role="tab" aria-selected="true">Sliding Window <span class="count">6 modes</span></button>
+    <button class="pattern-btn" id="patternTwo" type="button" role="tab" aria-selected="false">Two Pointers <span class="count">5 modes</span></button>
+  </div>
 
   <nav class="tabs" id="tabs" role="tablist" aria-label="Sliding window variations"></nav>
 
@@ -285,10 +320,10 @@
       <div class="stage">
         <div class="cells" id="cells"></div>
         <div class="legend" aria-hidden="true">
-          <span><span class="sw v"></span>valid window</span>
-          <span><span class="sw i"></span>invalid — shrink</span>
-          <span><span class="sw b"></span>building / checking</span>
-          <span><span class="sw best"></span>best window so far</span>
+          <span><span class="sw v"></span><span id="legend1">valid window</span></span>
+          <span><span class="sw i"></span><span id="legend2">invalid — shrink</span></span>
+          <span><span class="sw b"></span><span id="legend3">building / checking</span></span>
+          <span><span class="sw best"></span><span id="legend4">best window so far</span></span>
         </div>
         <div class="window-line">
           <span class="win" id="windowText"></span>
@@ -350,8 +385,8 @@
 
   <div class="below">
     <section class="panel" aria-label="Variations">
-      <div class="panel-head"><h2>The variations, at a glance</h2></div>
-      <ul class="var-list">
+      <div class="panel-head"><h2 id="varHeading">The variations, at a glance</h2></div>
+      <ul class="var-list" id="varSliding">
         <li><b>Fixed-size window</b> — size <code>k</code> never changes. Add <code>nums[right]</code>, remove <code>nums[right-k]</code>. Max sum / average, permutation &amp; anagram checks.</li>
         <li><b>Longest valid</b> — expand, shrink <em>while invalid</em>, then update best. No repeats, at most K distinct, character replacement (<code>length − maxFreq ≤ k</code>), max consecutive ones.</li>
         <li><b>Shortest valid</b> — flip the loop: <em>while valid</em>, update best first, then shrink. Minimum window substring, min subarray sum.</li>
@@ -361,15 +396,29 @@
         <li><b>Boundary case</b> — exact sum with <em>negative</em> numbers breaks monotonicity: shrinking may raise the sum. Use prefix sum + hash map instead.</li>
         <li><b>Why it works</b> — validity must be monotonic: expanding breaks it predictably, shrinking restores it. That is the whole precondition.</li>
       </ul>
+      <ul class="var-list" id="varTwo" hidden>
+        <li><b>Opposite ends</b> — pointers start at both ends and move inward. Sorted pair sum (Two Sum II), Valid Palindrome, Container With Most Water, Trapping Rain Water.</li>
+        <li><b>Fix one + pair</b> — sort, fix index <code>i</code>, then two-sum the rest with left/right. 3Sum and 4Sum; skip duplicate values at every level.</li>
+        <li><b>Same-direction read/write</b> — <code>read</code> scans, <code>write</code> trails behind (<code>write ≤ read</code>, so overwriting is safe). Remove Duplicates from Sorted Array, Move Zeroes.</li>
+        <li><b>Two arrays</b> — one pointer per array, advance the smaller / exhausted side. Merge Sorted Array, Intersection of Two Arrays, comparing sequences.</li>
+        <li><b>Partition / Dutch National Flag</b> — <code>low / mid / high</code> split the array into three regions. Sort Colors; after swapping with <code>high</code>, don't advance <code>mid</code> — that element is unexamined.</li>
+        <li><b>Fast / slow (linked list)</b> — different speeds or a fixed gap. Cycle detection (Floyd), find the middle, remove the nth node from the end.</li>
+        <li><b>Gotcha: check equality before moving</b> — test the pair (sum, characters) <em>before</em> advancing a pointer, or you step past the answer.</li>
+        <li><b>Gotcha: sorted order is the proof</b> — moving a pointer is only safe because sortedness (or the shorter-side argument) proves the discarded side can't be in a better answer. Unsorted pair sum needs a hash map instead.</li>
+        <li><b>Gotcha: JS sort is lexicographic</b> — <code>[10, 2].sort()</code> gives <code>[10, 2]</code>. Always pass the numeric comparator: <code>sort((a, b) =&gt; a - b)</code>.</li>
+        <li><b>Gotcha: indexing &amp; duplicates</b> — Two Sum II returns <b>1-indexed</b> positions; 3Sum must skip duplicate <code>i</code>, <code>left</code>, and <code>right</code> values or triplets repeat.</li>
+      </ul>
     </section>
     <section class="panel" aria-label="Common template">
-      <div class="panel-head"><h2>Common template</h2><span class="file">longest valid</span></div>
+      <div class="panel-head"><h2>Common template</h2><span class="file" id="templateFile">longest valid</span></div>
       <div class="code" id="templateCode"></div>
-      <p class="template-note">Most variable-window problems are this skeleton. The only real work is choosing the <b>state</b> (sum, counts, distinct, zeros…) and the <b>invalid condition</b>. Add and remove must be symmetric — delete zero counts so <code>counts.size</code> stays truthful.</p>
+      <div class="code" id="templateCodeTwo" hidden></div>
+      <p class="template-note" id="templateNoteSliding">Most variable-window problems are this skeleton. The only real work is choosing the <b>state</b> (sum, counts, distinct, zeros…) and the <b>invalid condition</b>. Add and remove must be symmetric — delete zero counts so <code>counts.size</code> stays truthful.</p>
+      <p class="template-note" id="templateNoteTwo" hidden>The opposite-ends skeleton assumes a <b>sorted</b> array: if the sum is too small, every pair using <code>left</code> is too small, so <code>left++</code> discards nothing useful — that elimination proof is the whole pattern. For 3Sum, wrap this in a loop that fixes <code>i</code> first; for read/write and fast/slow, both pointers move the same direction instead.</p>
     </section>
   </div>
 
-  <footer>expand right · maintain state · shrink left · record answer</footer>
+  <footer id="footerText">expand right · maintain state · shrink left · record answer</footer>
 </div>
 
 <script>
@@ -708,6 +757,368 @@ function buildStock(prices){
     answerDetail: best>0 ? "buy " + items[bestL] + " → sell " + items[bestR] : "no profitable trade"};
 }
 
+/* ============================================================
+   Two Pointers trace builders. Same snapshot shape, plus:
+   marked:[indices], extraPtr:{index,label,cls}, tags:{i:text},
+   rangeText, stateRows:[[k,v]...], items (per-step override)
+   ============================================================ */
+function fmtList(arr){ return "[" + arr.join(", ") + "]"; }
+function fmtTriplets(list){
+  return "[" + list.map(function(t){ return fmtList(t); }).join(", ") + "]";
+}
+
+function buildPalindrome(s){
+  const items = s.split("");
+  const steps = [];
+  let left = 0, right = items.length - 1, matched = 0;
+  const normalized = s.toLowerCase().replace(/[^a-z0-9]/g, "");
+  function isAlnum(ch){ return /[a-z0-9]/i.test(ch); }
+  function snap(o){
+    const l = o.left !== undefined ? o.left : left;
+    const r = o.right !== undefined ? o.right : right;
+    steps.push(Object.assign({
+      left:l, right:r, valid:null, validLabel:"checking pair",
+      best:matched, bestL:-1, bestR:-1,
+      stateLabel:"pair", stateValue:(l < items.length ? "'" + items[l] + "'" : "—") + " vs " + (r >= 0 ? "'" + items[r] + "'" : "—"),
+      extra:[], focus:-1, leaving:-1, marked:[],
+      rangeText:"pointers L=" + l + " · R=" + r + (l <= r ? " · remaining " + fmtWindow(items, l, r, true) : " · crossed"),
+      stateRows:[
+        ["left", String(l)],
+        ["right", String(r)],
+        ["s[left]", l < items.length ? "'" + items[l] + "'" : "—"],
+        ["s[right]", r >= 0 ? "'" + items[r] + "'" : "—"],
+        ["normalized (alphanumeric, lowercase)", '"' + normalized + '"'],
+        ["matched pairs so far", String(matched)]
+      ]
+    }, o));
+  }
+  snap({line:4, phase:"init",
+    log:"Opposite ends: left = 0, right = " + right + ". Only alphanumeric characters count, compared case-insensitively — normalized, the string is \"" + normalized + "\"."});
+  while(left < right){
+    while(left < right && !isAlnum(items[left])){
+      const skipped = left;
+      left++;
+      snap({line:6, phase:"skip left", leaving:skipped, focus:skipped, valid:null, validLabel:"skipping non-alphanumeric",
+        log:"'" + items[skipped] + "' (index " + skipped + ") is not alphanumeric — skip it: left → " + left + "."});
+    }
+    while(left < right && !isAlnum(items[right])){
+      const skipped = right;
+      right--;
+      snap({line:7, phase:"skip right", leaving:skipped, focus:skipped, valid:null, validLabel:"skipping non-alphanumeric",
+        log:"'" + items[skipped] + "' (index " + skipped + ") is not alphanumeric — skip it: right → " + right + "."});
+    }
+    if(left >= right) break;
+    const a = items[left].toLowerCase(), b = items[right].toLowerCase();
+    if(a !== b){
+      snap({line:8, phase:"compare", marked:[left, right], focus:left, valid:false, validLabel:"mismatch — not a palindrome",
+        log:"Compare '" + a + "' (index " + left + ") with '" + b + "' (index " + right + "): they differ, so no inner substring can fix this pair."});
+      snap({line:9, phase:"return", marked:[left, right], valid:false, validLabel:"false",
+        log:"Return false — the outermost mismatching pair decides it."});
+      return {items:items, steps:steps, answer:"false",
+        answerDetail:"'" + a + "' ≠ '" + b + "' at indices " + left + " and " + right};
+    }
+    matched++;
+    snap({line:8, phase:"compare", marked:[left, right], focus:left, valid:true, validLabel:"match — '" + a + "' = '" + b + "'",
+      log:"Compare '" + a + "' (index " + left + ") with '" + b + "' (index " + right + "): match (" + matched + " pair" + (matched === 1 ? "" : "s") + " so far). Check equality before moving — then step both pointers inward."});
+    left++; right--;
+    snap({line:11, phase:"move inward", valid:null, validLabel: left < right ? "next pair" : "pointers met / crossed",
+      log:"left → " + left + ", right → " + right + "." + (left < right ? " The outer pair is settled; check the next one in." : " Pointers have met or crossed — every pair matched.")});
+  }
+  snap({line:13, phase:"return", valid:true, validLabel:"true",
+    log:"Every alphanumeric pair matched. Return true — \"" + normalized + "\" reads the same both ways."});
+  return {items:items, steps:steps, answer:"true", answerDetail:'"' + normalized + '"'};
+}
+
+function buildTwoSumII(nums, target){
+  const items = nums.slice();
+  const steps = [];
+  let left = 0, right = items.length - 1;
+  function snap(o){
+    const l = o.left !== undefined ? o.left : left;
+    const r = o.right !== undefined ? o.right : right;
+    const hasPair = l < r;
+    steps.push(Object.assign({
+      left:l, right:r, valid:null, validLabel:"checking pair",
+      best:"—", bestL:-1, bestR:-1,
+      stateLabel:"sum", stateValue:hasPair ? String(items[l] + items[r]) : "—",
+      extra:[], focus:-1, leaving:-1, marked:[],
+      rangeText:"pointers L=" + l + " · R=" + r + " · target " + target,
+      stateRows:[
+        ["left", String(l)],
+        ["right", String(r)],
+        ["numbers[left]", hasPair || l === r ? String(items[l]) : "—"],
+        ["numbers[right]", hasPair || l === r ? String(items[r]) : "—"],
+        ["sum = numbers[left] + numbers[right]", hasPair ? items[l] + " + " + items[r] + " = " + (items[l] + items[r]) : "—"],
+        ["target", String(target)]
+      ]
+    }, o));
+  }
+  snap({line:1, phase:"init",
+    log:"The array is sorted ascending — that is what makes pointer moves provable. left = 0 (" + items[left] + "), right = " + right + " (" + items[right] + "), target = " + target + "."});
+  while(left < right){
+    const sum = items[left] + items[right];
+    snap({line:3, phase:"compute sum", marked:[left, right], focus:left,
+      valid: sum === target ? true : null,
+      validLabel: sum === target ? "sum = target" : (sum < target ? "sum < target — too small" : "sum > target — too big"),
+      log:"sum = " + items[left] + " + " + items[right] + " = " + sum + " vs target " + target + ". Check equality first, before moving any pointer."});
+    if(sum === target){
+      snap({line:4, phase:"return", marked:[left, right], valid:true, validLabel:"found — return 1-indexed",
+        best:fmtList([left + 1, right + 1]), bestL:left, bestR:right,
+        log:"sum === target. Return [" + (left + 1) + ", " + (right + 1) + "] — Two Sum II answers are 1-indexed, so add 1 to each index."});
+      return {items:items, steps:steps, answer:fmtList([left + 1, right + 1]),
+        answerDetail:items[left] + " + " + items[right] + " = " + target + " · 1-indexed"};
+    }
+    if(sum < target){
+      const old = left;
+      left++;
+      snap({line:5, phase:"move left", leaving:old, focus:old, valid:null, validLabel:"left eliminated",
+        log:"sum " + sum + " < " + target + ": even pairing " + items[old] + " with the largest remaining value (" + items[right] + ") is too small, so index " + old + " can't be in any answer. left → " + left + "."});
+    } else {
+      const old = right;
+      right--;
+      snap({line:6, phase:"move right", leaving:old, focus:old, valid:null, validLabel:"right eliminated",
+        log:"sum " + sum + " > " + target + ": even pairing " + items[old] + " with the smallest remaining value (" + items[left] + ") is too big, so index " + old + " can't be in any answer. right → " + right + "."});
+    }
+  }
+  snap({line:8, phase:"return", valid:false, validLabel:"no pair found",
+    log:"Pointers met without hitting the target — every candidate was eliminated. Return []. (The LeetCode problem guarantees exactly one solution.)"});
+  return {items:items, steps:steps, answer:"[]", answerDetail:"no pair sums to " + target};
+}
+
+function buildThreeSum(nums){
+  const original = nums.slice();
+  const items = nums.slice().sort(function(a, b){ return a - b; });
+  const steps = [];
+  const result = [];
+  let curI = -1, left = -1, right = -1, sortedShown = false;
+  let lastTriplet = [];
+  function snap(o){
+    const l = o.left !== undefined ? o.left : left;
+    const r = o.right !== undefined ? o.right : right;
+    const hasPair = curI >= 0 && l >= 0 && r >= 0 && l < r;
+    steps.push(Object.assign({
+      left:l, right:r, valid:null, validLabel:"checking triplet",
+      best:fmtTriplets(result), bestL:-1, bestR:-1,
+      stateLabel:"result", stateValue:fmtTriplets(result),
+      extra:[], focus:-1, leaving:-1, marked:[],
+      items: sortedShown ? items : original,
+      extraPtr: curI >= 0 ? {index:curI, label:"i", cls:"I"} : null,
+      rangeText: !sortedShown ? "original " + fmtList(original)
+        : "sorted " + fmtList(items) + (curI >= 0 ? " · i=" + curI + (l >= 0 ? " · L=" + l + " · R=" + r : "") : ""),
+      stateRows:[
+        ["i (fixed)", curI >= 0 ? curI + " → " + items[curI] : "—"],
+        ["left", l >= 0 ? l + " → " + items[l] : "—"],
+        ["right", r >= 0 ? r + " → " + items[r] : "—"],
+        ["sum = nums[i] + nums[left] + nums[right]",
+          hasPair ? items[curI] + " + " + items[l] + " + " + items[r] + " = " + (items[curI] + items[l] + items[r]) : "—"],
+        ["result so far", fmtTriplets(result)]
+      ]
+    }, o));
+  }
+  snap({line:1, phase:"init", valid:null, validLabel:"unsorted input",
+    log:"Input " + fmtList(original) + " is unsorted, so opposite-ends moves aren't provable yet. First sort it — in JS that means the numeric comparator (a, b) => a - b, never the default lexicographic sort."});
+  sortedShown = true;
+  snap({line:1, phase:"sort", valid:null, validLabel:"sorted — now pointers work",
+    log:"nums.sort((a, b) => a - b) → " + fmtList(items) + ". result = []. Now fix one index i at a time and two-sum the rest for -nums[i]."});
+  for(let i = 0; i < items.length - 2; i++){
+    curI = i; left = -1; right = -1; lastTriplet = [];
+    snap({line:3, phase:"fix i", focus:i, valid:null, validLabel:"i fixed at " + items[i],
+      log:"Fix i = " + i + " (value " + items[i] + "). Need a pair after it summing to " + (-items[i]) + "."});
+    if(i > 0 && items[i] === items[i - 1]){
+      snap({line:4, phase:"skip duplicate i", focus:i, leaving:i, valid:null, validLabel:"duplicate i — skip",
+        log:"nums[i] = " + items[i] + " equals nums[i-1] — the previous i already produced every triplet starting with " + items[i] + ". continue, or triplets repeat."});
+      continue;
+    }
+    left = i + 1; right = items.length - 1;
+    snap({line:5, phase:"init pointers", valid:null, validLabel:"left/right set",
+      log:"left = " + left + " (" + items[left] + "), right = " + right + " (" + items[right] + "). Same opposite-ends scan as Two Sum II, target " + (-items[i]) + "."});
+    while(left < right){
+      const sum = items[i] + items[left] + items[right];
+      snap({line:7, phase:"compute sum", marked:[i, left, right], focus:left,
+        valid: sum === 0 ? true : null,
+        validLabel: sum === 0 ? "sum = 0 — triplet!" : (sum < 0 ? "sum < 0 — too small" : "sum > 0 — too big"),
+        log:"sum = " + items[i] + " + " + items[left] + " + " + items[right] + " = " + sum + ". Check equality (sum === 0) before moving any pointer."});
+      if(sum === 0){
+        const triplet = [items[i], items[left], items[right]];
+        result.push(triplet);
+        lastTriplet = [i, left, right];
+        snap({line:9, phase:"found triplet", marked:lastTriplet.slice(), focus:left, valid:true, validLabel:"triplet recorded",
+          log:"sum === 0 → push " + fmtList(triplet) + ". result = " + fmtTriplets(result) + "."});
+        left++; right--;
+        snap({line:10, phase:"move both", marked:lastTriplet.slice(), valid:null, validLabel:"step past the triplet",
+          log:"left → " + left + ", right → " + right + ". Both values are used up for this i; next, skip any duplicates of them."});
+        while(left < right && items[left] === items[left - 1]){
+          const skipped = left;
+          left++;
+          snap({line:11, phase:"skip duplicate left", marked:lastTriplet.slice(), leaving:skipped, focus:skipped,
+            valid:null, validLabel:"duplicate left — skip",
+            log:"nums[left] = " + items[skipped] + " repeats the value just used — left → " + left + ", or the same triplet is found again."});
+        }
+        while(left < right && items[right] === items[right + 1]){
+          const skipped = right;
+          right--;
+          snap({line:12, phase:"skip duplicate right", marked:lastTriplet.slice(), leaving:skipped, focus:skipped,
+            valid:null, validLabel:"duplicate right — skip",
+            log:"nums[right] = " + items[skipped] + " repeats the value just used — right → " + right + ", or the same triplet is found again."});
+        }
+      } else if(sum < 0){
+        const old = left;
+        left++;
+        snap({line:13, phase:"move left", leaving:old, focus:old, valid:null, validLabel:"left eliminated",
+          log:"sum " + sum + " < 0: with the largest right value (" + items[right] + ") it's still too small, so " + items[old] + " can't complete a triplet for this i. left → " + left + "."});
+      } else {
+        const old = right;
+        right--;
+        snap({line:14, phase:"move right", leaving:old, focus:old, valid:null, validLabel:"right eliminated",
+          log:"sum " + sum + " > 0: with the smallest left value (" + items[left] + ") it's still too big, so " + items[old] + " can't complete a triplet for this i. right → " + right + "."});
+      }
+    }
+  }
+  curI = -1; left = -1; right = -1;
+  snap({line:17, phase:"return", valid:true, validLabel:"done",
+    log:"Every i is exhausted. Return " + fmtTriplets(result) + " — " + result.length + " unique triplet" + (result.length === 1 ? "" : "s") + ". Sorting cost O(n log n); the scans are O(n²) overall."});
+  return {items:items, steps:steps, answer:fmtTriplets(result),
+    answerDetail:result.length + " unique triplet" + (result.length === 1 ? "" : "s")};
+}
+
+function buildContainer(heights){
+  const items = heights.slice();
+  const steps = [];
+  let left = 0, right = items.length - 1, best = 0, bestL = -1, bestR = -1;
+  let bestDetail = "";
+  function snap(o){
+    const l = o.left !== undefined ? o.left : left;
+    const r = o.right !== undefined ? o.right : right;
+    const info = o.info || null;
+    steps.push(Object.assign({
+      left:l, right:r, valid:null, validLabel:"checking pair",
+      best:best, bestL:bestL, bestR:bestR,
+      stateLabel:"best area", stateValue:String(best),
+      extra:[], focus:-1, leaving:-1, marked:[],
+      rangeText:"pointers L=" + l + " · R=" + r,
+      stateRows:[
+        ["left", String(l)],
+        ["right", String(r)],
+        ["height[left]", String(items[l])],
+        ["height[right]", String(items[r])],
+        ["width = right - left", info ? String(info.width) : "—"],
+        ["min height", info ? String(info.minH) : "—"],
+        ["area = min height × width", info ? info.minH + " × " + info.width + " = " + info.area : "—"],
+        ["best area so far", String(best)]
+      ]
+    }, o));
+  }
+  snap({line:1, phase:"init",
+    log:"Start with the widest container: left = 0 (height " + items[left] + "), right = " + right + " (height " + items[right] + "), best = 0. Area is limited by the shorter wall."});
+  while(left < right){
+    const width = right - left;
+    const minH = Math.min(items[left], items[right]);
+    const area = minH * width;
+    const info = {width:width, minH:minH, area:area};
+    snap({line:4, phase:"compute area", marked:[left, right], focus:left, info:info,
+      valid:null, validLabel:"area = " + area,
+      log:"width = " + right + " - " + left + " = " + width + "; shorter wall = min(" + items[left] + ", " + items[right] + ") = " + minH + "; area = " + minH + " × " + width + " = " + area + "."});
+    const improved = area > best;
+    const prevBest = best;
+    if(improved){ best = area; bestL = left; bestR = right; bestDetail = "min(" + items[left] + ", " + items[right] + ") × " + width; }
+    snap({line:5, phase:"update best", marked:[left, right], focus:left, info:info,
+      valid:true, validLabel: improved ? "new best area" : "best unchanged",
+      log:"best = max(" + prevBest + ", " + area + ") = " + best + (improved ? " — walls at indices " + left + " and " + right + " are the best pair so far." : " — this pair doesn't beat the best.")});
+    if(items[left] < items[right]){
+      const old = left;
+      left++;
+      snap({line:6, phase:"move shorter side", leaving:old, focus:old, valid:null, validLabel:"shorter wall eliminated",
+        log:"height[left] = " + items[old] + " is the shorter wall. Any narrower container using it has width < " + width + " and height ≤ " + items[old] + ", so it can't beat area " + area + ". Move it: left → " + left + "."});
+    } else {
+      const old = right;
+      right--;
+      const equal = items[left] === items[old];
+      snap({line:7, phase:"move shorter side", leaving:old, focus:old, valid:null, validLabel:"shorter wall eliminated",
+        log:(equal
+          ? "Walls are equal (" + items[old] + ") — either side can move; the code moves right."
+          : "height[right] = " + items[old] + " is the shorter wall. Any narrower container using it has width < " + width + " and height ≤ " + items[old] + ", so it can't beat area " + area + ".")
+          + " right → " + right + "."});
+    }
+  }
+  snap({line:9, phase:"return", left:bestL >= 0 ? bestL : left, right:bestR >= 0 ? bestR : right,
+    marked:bestL >= 0 ? [bestL, bestR] : [], valid:true, validLabel:"done",
+    log:"Pointers met — every wall was either in the best pair or proven unable to beat it. Return best = " + best + (bestL >= 0 ? " from walls at indices " + bestL + " and " + bestR + " (" + bestDetail + ")." : ".")});
+  return {items:items, steps:steps, answer:String(best), answerDetail:bestDetail};
+}
+
+function buildTrap(height){
+  const items = height.slice();
+  const steps = [];
+  let left = 0, right = items.length - 1;
+  let leftMax = 0, rightMax = 0, water = 0;
+  const waterAt = items.map(function(){ return 0; });
+  function tagsNow(){
+    const t = {};
+    waterAt.forEach(function(w, i){ if(w > 0) t[i] = "+" + w; });
+    return t;
+  }
+  function snap(o){
+    const l = o.left !== undefined ? o.left : left;
+    const r = o.right !== undefined ? o.right : right;
+    steps.push(Object.assign({
+      left:l, right:r, valid:null, validLabel:"checking sides",
+      best:water, bestL:-1, bestR:-1,
+      stateLabel:"water", stateValue:String(water),
+      extra:[], focus:-1, leaving:-1, marked:[],
+      tags:tagsNow(),
+      rangeText:"pointers L=" + l + " · R=" + r + " · water so far " + water,
+      stateRows:[
+        ["left", String(l)],
+        ["right", String(r)],
+        ["height[left]", l < items.length ? String(items[l]) : "—"],
+        ["height[right]", r >= 0 ? String(items[r]) : "—"],
+        ["leftMax (tallest seen from left)", String(leftMax)],
+        ["rightMax (tallest seen from right)", String(rightMax)],
+        ["water trapped so far", String(water)]
+      ]
+    }, o));
+  }
+  snap({line:2, phase:"init",
+    log:"left = 0, right = " + right + ", leftMax = rightMax = water = 0. Water above a bar is bounded by the shorter of the tallest walls on each side — process whichever side is currently shorter, because that side's bound is already known."});
+  while(left < right){
+    if(items[left] < items[right]){
+      const idx = left;
+      snap({line:4, phase:"decide side", marked:[idx], focus:idx, valid:null, validLabel:"left side is shorter — process left",
+        log:"height[left] = " + items[left] + " < height[right] = " + items[right] + ", so the left bar's water level is capped by leftMax — the right side is at least this tall. Process index " + idx + "."});
+      const prevMax = leftMax;
+      leftMax = Math.max(leftMax, items[idx]);
+      const added = leftMax - items[idx];
+      water += added;
+      waterAt[idx] += added;
+      snap({line:6, phase:"add water", marked:[idx], focus:idx, valid:true,
+        validLabel: added > 0 ? "+" + added + " water at index " + idx : "no water at index " + idx,
+        log:"leftMax = max(" + prevMax + ", " + items[idx] + ") = " + leftMax + ". Water above index " + idx + " = leftMax - height = " + leftMax + " - " + items[idx] + " = " + added + ". Total water = " + water + "."});
+      left++;
+      snap({line:7, phase:"move left", leaving:idx, focus:idx, valid:null, validLabel:"index " + idx + " settled",
+        log:"left → " + left + ". Index " + idx + " is settled forever — its water never needs revisiting."});
+    } else {
+      const idx = right;
+      snap({line:4, phase:"decide side", marked:[idx], focus:idx, valid:null, validLabel:"right side is shorter or equal — process right",
+        log:"height[left] = " + items[left] + " ≥ height[right] = " + items[right] + ", so the right bar's water level is capped by rightMax. Process index " + idx + "."});
+      const prevMax = rightMax;
+      rightMax = Math.max(rightMax, items[idx]);
+      const added = rightMax - items[idx];
+      water += added;
+      waterAt[idx] += added;
+      snap({line:10, phase:"add water", marked:[idx], focus:idx, valid:true,
+        validLabel: added > 0 ? "+" + added + " water at index " + idx : "no water at index " + idx,
+        log:"rightMax = max(" + prevMax + ", " + items[idx] + ") = " + rightMax + ". Water above index " + idx + " = rightMax - height = " + rightMax + " - " + items[idx] + " = " + added + ". Total water = " + water + "."});
+      right--;
+      snap({line:11, phase:"move right", leaving:idx, focus:idx, valid:null, validLabel:"index " + idx + " settled",
+        log:"right → " + right + ". Index " + idx + " is settled forever — its water never needs revisiting."});
+    }
+  }
+  snap({line:14, phase:"return", valid:true, validLabel:"done",
+    log:"Pointers met; every bar's water was added exactly once. Return water = " + water + "."});
+  return {items:items, steps:steps, answer:String(water),
+    answerDetail:"units of water trapped"};
+}
+
 /* ============================================================ modes */
 const MODES = [
   {
@@ -843,6 +1254,127 @@ const MODES = [
       "}"
     ],
     build:function(input){ return buildStock(input); }
+  },
+  {
+    id:"palindrome", pattern:"two", tab:"Valid Palindrome", file:"valid-palindrome.js",
+    title:"Valid Palindrome",
+    problem:"Opposite ends: compare the outermost alphanumeric pair, then step both pointers inward. A single mismatch decides it — no backtracking.",
+    invariant:"Everything outside [left..right] has already matched; only the inside remains unchecked.",
+    inputLabel:"Try your own phrase", preset:"A man, a plan, a canal: Panama", param:null, isString:true,
+    code:[
+      "function isAlphaNum(ch) {",
+      "  return /[a-z0-9]/i.test(ch);",
+      "}",
+      "function isPalindrome(s) {",
+      "  let left = 0, right = s.length - 1;",
+      "  while (left < right) {",
+      "    while (left < right && !isAlphaNum(s[left])) left++;",
+      "    while (left < right && !isAlphaNum(s[right])) right--;",
+      "    if (s[left].toLowerCase() !== s[right].toLowerCase()) {",
+      "      return false;",
+      "    }",
+      "    left++; right--;",
+      "  }",
+      "  return true;",
+      "}"
+    ],
+    build:function(input){ return buildPalindrome(input); }
+  },
+  {
+    id:"twosum2", pattern:"two", tab:"Two Sum II", file:"two-sum-ii.js",
+    title:"Two Sum II — Input Array Is Sorted",
+    problem:"Opposite ends on a sorted array: sum too small eliminates left, sum too big eliminates right. Sortedness is what makes each elimination a proof.",
+    invariant:"If a pair exists, both indices are still inside [left..right] — eliminated indices can't pair with anything remaining.",
+    inputLabel:"Try your own sorted numbers", preset:"2, 7, 11, 15", param:{label:"target sum", preset:"9"}, isString:false,
+    code:[
+      "function twoSum(numbers, target) {",
+      "  let left = 0, right = numbers.length - 1;",
+      "  while (left < right) {",
+      "    const sum = numbers[left] + numbers[right];",
+      "    if (sum === target) return [left + 1, right + 1];",
+      "    if (sum < target) left++;",
+      "    else right--;",
+      "  }",
+      "  return [];",
+      "}"
+    ],
+    build:function(input, param){ return buildTwoSumII(input, param); }
+  },
+  {
+    id:"threesum", pattern:"two", tab:"3Sum", file:"three-sum.js",
+    title:"3Sum",
+    problem:"Fix one + pair: sort first, fix index i, then run the Two Sum II scan on the rest for -nums[i]. Skip duplicates at i, left, and right so triplets never repeat.",
+    invariant:"The array is sorted; for the current i, every triplet using an eliminated left/right index is impossible or already recorded.",
+    inputLabel:"Try your own numbers (any order)", preset:"-1, 0, 1, 2, -1, -4", param:null, isString:false,
+    code:[
+      "function threeSum(nums) {",
+      "  nums.sort((a, b) => a - b);",
+      "  const result = [];",
+      "  for (let i = 0; i < nums.length - 2; i++) {",
+      "    if (i > 0 && nums[i] === nums[i - 1]) continue;",
+      "    let left = i + 1, right = nums.length - 1;",
+      "    while (left < right) {",
+      "      const sum = nums[i] + nums[left] + nums[right];",
+      "      if (sum === 0) {",
+      "        result.push([nums[i], nums[left], nums[right]]);",
+      "        left++; right--;",
+      "        while (left < right && nums[left] === nums[left - 1]) left++;",
+      "        while (left < right && nums[right] === nums[right + 1]) right--;",
+      "      } else if (sum < 0) left++;",
+      "      else right--;",
+      "    }",
+      "  }",
+      "  return result;",
+      "}"
+    ],
+    build:function(input){ return buildThreeSum(input); }
+  },
+  {
+    id:"container", pattern:"two", tab:"Container With Most Water", file:"max-area.js",
+    title:"Container With Most Water",
+    problem:"Opposite ends, greedy elimination: area = min(height[left], height[right]) × width. Always move the shorter wall — the taller one can only lose width by staying.",
+    invariant:"Any pair using an eliminated wall is narrower and no taller than a pair already measured, so it can't beat best.",
+    inputLabel:"Try your own heights", preset:"1, 8, 6, 2, 5, 4, 8, 3, 7", param:null, isString:false, bars:true,
+    code:[
+      "function maxArea(height) {",
+      "  let left = 0, right = height.length - 1, best = 0;",
+      "  while (left < right) {",
+      "    const width = right - left;",
+      "    const area = Math.min(height[left], height[right]) * width;",
+      "    best = Math.max(best, area);",
+      "    if (height[left] < height[right]) left++;",
+      "    else right--;",
+      "  }",
+      "  return best;",
+      "}"
+    ],
+    build:function(input){ return buildContainer(input); }
+  },
+  {
+    id:"trap", pattern:"two", tab:"Trapping Rain Water", file:"trapping-rain-water.js",
+    title:"Trapping Rain Water",
+    problem:"Opposite ends with running maxima: process the shorter side first, because its water level is already capped by that side's tallest wall (leftMax / rightMax).",
+    invariant:"leftMax and rightMax are the tallest walls seen from each end; every settled index has its final water added.",
+    inputLabel:"Try your own heights", preset:"0, 1, 0, 2, 1, 0, 1, 3, 2, 1, 2, 1", param:null, isString:false, bars:true,
+    code:[
+      "function trap(height) {",
+      "  let left = 0, right = height.length - 1;",
+      "  let leftMax = 0, rightMax = 0, water = 0;",
+      "  while (left < right) {",
+      "    if (height[left] < height[right]) {",
+      "      leftMax = Math.max(leftMax, height[left]);",
+      "      water += leftMax - height[left];",
+      "      left++;",
+      "    } else {",
+      "      rightMax = Math.max(rightMax, height[right]);",
+      "      water += rightMax - height[right];",
+      "      right--;",
+      "    }",
+      "  }",
+      "  return water;",
+      "}"
+    ],
+    build:function(input){ return buildTrap(input); }
   }
 ];
 
@@ -866,6 +1398,19 @@ const TEMPLATE = [
   "}"
 ];
 
+const TEMPLATE_TWO = [
+  "function twoPointers(arr, target) { // arr sorted ascending",
+  "  let left = 0, right = arr.length - 1;",
+  "  while (left < right) {",
+  "    const sum = arr[left] + arr[right];",
+  "    if (sum === target) return [left, right]; // check first",
+  "    if (sum < target) left++;  // left can't pair with anything",
+  "    else right--;              // right can't pair with anything",
+  "  }",
+  "  return [];",
+  "}"
+];
+
 /* ============================================================ parsing */
 function parseInput(mode, raw, rawParam){
   let param = null;
@@ -878,6 +1423,12 @@ function parseInput(mode, raw, rawParam){
     let s = String(raw).trim();
     if((s.startsWith('"') && s.endsWith('"')) || (s.startsWith("'") && s.endsWith("'")))
       s = s.slice(1, -1);
+    if(mode.id === "palindrome"){
+      if(!s) return {error:"Enter a phrase first — for example racecar, or A man, a plan, a canal: Panama."};
+      if(s.length > 32) return {error:"Keep it to 32 characters or fewer so the pointers stay readable."};
+      if(!/[A-Za-z0-9]/.test(s)) return {error:"Include at least one letter or digit — punctuation alone has nothing to compare."};
+      return {input:s, param:param};
+    }
     if(!s) return {error:"Enter a string first — for example abcabcbb."};
     if(s.length > 14) return {error:"Keep it to 14 characters or fewer so the window stays readable."};
     if(!/^[A-Za-z0-9]+$/.test(s)) return {error:"Use letters and digits only, with no spaces — for example abcabcbb."};
@@ -909,6 +1460,23 @@ function parseInput(mode, raw, rawParam){
   }
   if(mode.id === "stock" && nums.some(function(n){ return n < 0; }))
     return {error:"Prices can't be negative — use 0 or positive whole numbers."};
+  if(mode.id === "twosum2"){
+    if(nums.length < 2) return {error:"Enter at least 2 numbers so there is a pair to check."};
+    for(let i = 1; i < nums.length; i++){
+      if(nums[i] < nums[i - 1])
+        return {error:"Two Sum II guarantees a sorted array — " + nums[i] + " after " + nums[i - 1] + " breaks ascending order, and pointer moves stop being provable. Sort it first (or use a hash map for unsorted Two Sum)."};
+    }
+    if(param < -999 || param > 1998) return {error:"Target sum must be between -999 and 1998."};
+  }
+  if(mode.id === "threesum" && nums.length < 3)
+    return {error:"Enter at least 3 numbers — a triplet needs three values."};
+  if(mode.id === "container"){
+    if(nums.length < 2) return {error:"Enter at least 2 heights so there are two walls."};
+    if(nums.some(function(n){ return n < 0; }))
+      return {error:"Heights can't be negative — use 0 or positive whole numbers."};
+  }
+  if(mode.id === "trap" && nums.some(function(n){ return n < 0; }))
+    return {error:"Heights can't be negative — use 0 or positive whole numbers."};
   return {input:nums, param:param};
 }
 
@@ -924,6 +1492,11 @@ const modeState = MODES.map(function(mode){
   };
 });
 let current = 0;
+let activePattern = "sliding";
+const lastModeByPattern = {
+  sliding: 0,
+  two: MODES.findIndex(function(m){ return m.pattern === "two"; })
+};
 let playing = false;
 let timer = null;
 let speed = 1;
@@ -935,17 +1508,22 @@ function step(){ return state().trace.steps[state().step]; }
 function renderTabs(){
   const nav = $("tabs");
   nav.innerHTML = "";
+  let n = 0;
   MODES.forEach(function(m, i){
+    if((m.pattern || "sliding") !== activePattern) return;
+    n++;
     const b = document.createElement("button");
     b.type = "button";
     b.className = "tab";
     b.setAttribute("role", "tab");
     b.setAttribute("aria-selected", i === current ? "true" : "false");
-    b.innerHTML = '<span class="n">' + (i+1) + '</span><span></span>';
+    b.innerHTML = '<span class="n">' + n + '</span><span></span>';
     b.querySelector("span:last-child").textContent = m.tab;
     b.addEventListener("click", function(){ switchMode(i); });
     nav.appendChild(b);
   });
+  $("patternSliding").setAttribute("aria-selected", activePattern === "sliding" ? "true" : "false");
+  $("patternTwo").setAttribute("aria-selected", activePattern === "two" ? "true" : "false");
 }
 
 function renderCode(){
@@ -962,10 +1540,9 @@ function renderCode(){
   $("codeFile").textContent = mode().file;
 }
 
-function renderTemplate(){
-  const panel = $("templateCode");
+function renderTemplateInto(panel, lines){
   panel.innerHTML = "";
-  TEMPLATE.forEach(function(text, i){
+  lines.forEach(function(text, i){
     const row = document.createElement("div");
     row.className = "line";
     const ln = document.createElement("span"); ln.className = "ln"; ln.textContent = i+1;
@@ -974,17 +1551,28 @@ function renderTemplate(){
     panel.appendChild(row);
   });
 }
+function renderTemplate(){
+  renderTemplateInto($("templateCode"), TEMPLATE);
+  renderTemplateInto($("templateCodeTwo"), TEMPLATE_TWO);
+}
 
 function renderCells(){
   const st = step();
-  const items = state().trace.items;
+  const items = st.items || state().trace.items;
+  const isTwo = mode().pattern === "two";
+  const marked = st.marked || [];
   const box = $("cells");
   box.innerHTML = "";
+  box.className = "cells" + (items.length > 14 ? " dense" : "");
+  const maxVal = mode().bars ? Math.max.apply(null, items.concat([1])) : 0;
   items.forEach(function(val, i){
     const wrap = document.createElement("div");
     wrap.className = "cell-wrap";
     const ptr = document.createElement("div");
     ptr.className = "ptr-row";
+    if(st.extraPtr && i === st.extraPtr.index){
+      const p = document.createElement("span"); p.className = "ptr " + st.extraPtr.cls; p.textContent = st.extraPtr.label; ptr.appendChild(p);
+    }
     if(i === st.left && st.right >= 0){
       const p = document.createElement("span"); p.className = "ptr L"; p.textContent = "L"; ptr.appendChild(p);
     }
@@ -993,28 +1581,44 @@ function renderCells(){
     }
     const cell = document.createElement("div");
     let cls = "cell";
-    const inWindow = st.right >= 0 && i >= st.left && i <= st.right;
-    if(inWindow){
-      cls += " in-window " + (st.valid === true ? "valid" : st.valid === false ? "invalid" : "building");
+    const validCls = st.valid === true ? "valid" : st.valid === false ? "invalid" : "building";
+    if(isTwo){
+      const pointed = i === st.left || i === st.right || (st.extraPtr && i === st.extraPtr.index);
+      if(pointed) cls += " pointed " + validCls;
+      if(marked.indexOf(i) !== -1) cls += " marked";
+      const outside = st.left >= 0 && st.right >= 0 && (i < st.left || i > st.right);
+      if(outside && !pointed && marked.indexOf(i) === -1) cls += " eliminated";
+    } else {
+      const inWindow = st.right >= 0 && i >= st.left && i <= st.right;
+      if(inWindow) cls += " in-window " + validCls;
     }
-    if(st.bestL >= 0 && i >= st.bestL && i <= st.bestR) cls += " best";
+    if(st.bestL >= 0 && i >= st.bestL && i <= st.bestR && (!isTwo || i === st.bestL || i === st.bestR)) cls += " best";
     if(i === st.focus) cls += " focus";
     if(i === st.leaving) cls += " leaving";
     cell.className = cls;
-    const v = document.createElement("span"); v.className = "val"; v.textContent = val;
+    if(mode().bars){
+      const bar = document.createElement("span");
+      bar.className = "bar";
+      bar.style.height = Math.max(3, Math.round((val / maxVal) * 68)) + "%";
+      cell.appendChild(bar);
+    }
+    const v = document.createElement("span"); v.className = "val"; v.textContent = val === " " ? "\u00b7" : val;
     const ix = document.createElement("span"); ix.className = "idx"; ix.textContent = i;
     cell.appendChild(v); cell.appendChild(ix);
     const tag = document.createElement("div");
-    tag.className = "best-tag";
-    tag.textContent = (st.bestL >= 0 && i === st.bestL) ? "best ↓" : "";
+    const tagText = (st.tags && st.tags[i]) ? st.tags[i]
+      : (st.bestL >= 0 && i === st.bestL) ? "best \u2193" : "";
+    tag.className = "best-tag" + (tagText.charAt(0) === "+" ? " water-tag" : "");
+    tag.textContent = tagText;
     wrap.appendChild(ptr); wrap.appendChild(cell); wrap.appendChild(tag);
     box.appendChild(wrap);
   });
 
   const len = st.right >= st.left && st.right >= 0 ? st.right - st.left + 1 : 0;
-  $("windowText").textContent = st.right < 0
-    ? "window [ ] = ∅ · length 0"
-    : "window [" + st.left + ".." + st.right + "] = " + fmtWindow(items, st.left, st.right, mode().isString) + " · length " + len;
+  $("windowText").textContent = st.rangeText ? st.rangeText
+    : st.right < 0
+      ? "window [ ] = \u2205 \u00b7 length 0"
+      : "window [" + st.left + ".." + st.right + "] = " + fmtWindow(items, st.left, st.right, mode().isString) + " \u00b7 length " + len;
   const pill = $("validityPill");
   pill.textContent = st.validLabel;
   pill.className = "validity " + (st.valid === true ? "ok" : st.valid === false ? "bad" : "mid");
@@ -1024,18 +1628,23 @@ function renderCells(){
 
 function renderState(){
   const st = step();
-  const items = state().trace.items;
+  const items = st.items || state().trace.items;
   const len = st.right >= st.left && st.right >= 0 ? st.right - st.left + 1 : 0;
-  const rows = [
-    ["left", st.right < 0 ? "0" : String(st.left)],
-    ["right", st.right < 0 ? "—" : String(st.right)],
-    ["window", st.right < 0 ? "∅" : fmtWindow(items, st.left, st.right, mode().isString)],
-    ["window length", String(len)],
-    [st.stateLabel, st.stateValue]
-  ];
-  (st.extra || []).forEach(function(pair){ rows.push(pair); });
-  rows.push(["best answer so far", String(st.best)]);
-  rows.push(["best window", st.bestL >= 0 ? fmtWindow(items, st.bestL, st.bestR, mode().isString) + " [" + st.bestL + ".." + st.bestR + "]" : "—"]);
+  let rows;
+  if(st.stateRows){
+    rows = st.stateRows.slice();
+  } else {
+    rows = [
+      ["left", st.right < 0 ? "0" : String(st.left)],
+      ["right", st.right < 0 ? "—" : String(st.right)],
+      ["window", st.right < 0 ? "∅" : fmtWindow(items, st.left, st.right, mode().isString)],
+      ["window length", String(len)],
+      [st.stateLabel, st.stateValue]
+    ];
+    (st.extra || []).forEach(function(pair){ rows.push(pair); });
+    rows.push(["best answer so far", String(st.best)]);
+    rows.push(["best window", st.bestL >= 0 ? fmtWindow(items, st.bestL, st.bestR, mode().isString) + " [" + st.bestL + ".." + st.bestR + "]" : "—"]);
+  }
   const grid = $("stateGrid");
   grid.innerHTML = "";
   rows.forEach(function(pair, i){
@@ -1119,10 +1728,62 @@ function play(){
   render();
 }
 
+const PATTERN_UI = {
+  sliding: {
+    title: 'Sliding <span class="hl">Window</span>, traced',
+    core: 'The core problem: <strong>find, count, or check contiguous subarrays / substrings</strong> that satisfy a condition — without recomputing overlapping windows from scratch. Expand <strong>right</strong>, maintain state, shrink <strong>left</strong> until valid, record the answer. Each index enters and leaves once, so it runs in O(n).',
+    badgeTime: "O(n) time",
+    badgeMid: "expand → shrink → record",
+    tabsLabel: "Sliding window variations",
+    legend: ["valid window", "invalid — shrink", "building / checking", "best window so far"],
+    varHeading: "The variations, at a glance",
+    templateFile: "longest valid",
+    footer: "expand right · maintain state · shrink left · record answer"
+  },
+  two: {
+    title: 'Two <span class="hl">Pointers</span>, traced',
+    core: 'The core problem: <strong>find a pair, triplet, or partition</strong> without checking every combination. Compare the two ends, then move the pointer that <strong>provably cannot</strong> be part of a better answer. Each index is eliminated once — O(n), or O(n log n) when sorting comes first.',
+    badgeTime: "O(n) after sorting",
+    badgeMid: "compare → eliminate → move",
+    tabsLabel: "Two pointers problems",
+    legend: ["match / valid pair", "mismatch — move a pointer", "checking pair", "best / answer indices"],
+    varHeading: "Two Pointers variations & gotchas",
+    templateFile: "opposite ends (sorted)",
+    footer: "compare ends · eliminate one side · move inward"
+  }
+};
+
+function switchPattern(p){
+  pause();
+  activePattern = p;
+  const ui = PATTERN_UI[p];
+  $("pageTitle").innerHTML = ui.title;
+  $("coreText").innerHTML = ui.core;
+  $("badgeTime").textContent = ui.badgeTime;
+  $("badgeMid").textContent = ui.badgeMid;
+  $("tabs").setAttribute("aria-label", ui.tabsLabel);
+  $("legend1").textContent = ui.legend[0];
+  $("legend2").textContent = ui.legend[1];
+  $("legend3").textContent = ui.legend[2];
+  $("legend4").textContent = ui.legend[3];
+  $("varHeading").textContent = ui.varHeading;
+  $("varSliding").hidden = p !== "sliding";
+  $("varTwo").hidden = p !== "two";
+  $("templateFile").textContent = ui.templateFile;
+  $("templateCode").hidden = p !== "sliding";
+  $("templateCodeTwo").hidden = p !== "two";
+  $("templateNoteSliding").hidden = p !== "sliding";
+  $("templateNoteTwo").hidden = p !== "two";
+  $("footerText").textContent = ui.footer;
+  switchMode(lastModeByPattern[p]);
+}
+
 function switchMode(i){
   pause();
   current = i;
   const m = mode();
+  activePattern = m.pattern || "sliding";
+  lastModeByPattern[activePattern] = i;
   $("inputLabel").textContent = m.inputLabel;
   $("inputField").value = state().inputText;
   $("paramFieldWrap").style.display = m.param ? "" : "none";
@@ -1188,8 +1849,11 @@ document.addEventListener("keydown", function(e){
   }
 });
 
+$("patternSliding").addEventListener("click", function(){ switchPattern("sliding"); });
+$("patternTwo").addEventListener("click", function(){ switchPattern("two"); });
+
 renderTemplate();
-switchMode(0);
+switchPattern("sliding");
 </script>
 </body>
 </html>

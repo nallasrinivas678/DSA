@@ -9,7 +9,7 @@ Data Structures & Algorithms practice in JavaScript, organized by interview patt
 
 ## Visualizers
 
-- [Sliding Window Visualizer](visualizers/sliding-window/index.html) — interactive trace with play/step/scrub controls, L/R pointers, synchronized JavaScript code highlighting, state panel, and step log. Modes: longest no-repeat substring, at most K distinct, fixed-size maximum sum, minimum size subarray sum, and Best Time to Buy and Sell Stock. Open the HTML file in a browser, or serve the repo with GitHub Pages.
+- [DSA Pattern Visualizer](visualizers/sliding-window/index.html) — interactive trace with play/step/scrub controls, L/R pointers, synchronized JavaScript code highlighting, state panel, and step log. Sliding Window modes: longest no-repeat substring, at most K distinct, longest repeating character replacement, fixed-size maximum sum, minimum size subarray sum, and Best Time to Buy and Sell Stock. Two Pointers FAANG must-knows: Valid Palindrome, Two Sum II, 3Sum, Container With Most Water, and Trapping Rain Water, plus variations/gotchas. Open the HTML file in a browser, or serve the repo with GitHub Pages.
 
 ## Study order
 
