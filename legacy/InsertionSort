@@ -1,0 +1,50 @@
+//Time complexity Worst case O(n2), Best case O(n)
+function insertionSort(arr){
+    
+    //always start from 1st element not from 0th
+    for(var i=1;i<arr.length;i++){
+
+        //set firts element to key
+        var key = arr[i];
+
+        //set j as 0th element
+        var j = i-1;
+
+        //now compare if 0th element greater than 1st element
+        //if so, swap element and 
+     while(j >= 0 && arr[j] > key){
+        arr[j+1] = arr[j];
+        j = j-1;
+     }
+     //set the key to new postion
+     arr[j+1] = key;
+
+    }
+
+    return arr;
+}
+
+//Alternate solution
+function insertionSort(array) {
+
+  //idea is to insert at the begining, so loop start at index 1
+  //decrement the j in while loop, bcoz the track previous number as i increments
+for(let i=1; i < array.length; i++){
+  let j = i;
+
+  while(j > 0 && array[j] < array[j-1]){
+    array = swap(j, j-1, array);
+    j = j-1;
+  }
+}
+  return array;
+}
+
+function swap(i,j, array){
+  let temp = array[j];
+  array[j] = array[i];
+  array[i] = temp;
+  return array;
+}
+
+insertionSort([2,1,9,76,4])
