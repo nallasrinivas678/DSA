@@ -2,6 +2,10 @@
 
 Data Structures & Algorithms practice in JavaScript, organized by interview patterns.
 
+**Live visualizer:** https://nallasrinivas678.github.io/DSA/visualizers/sliding-window/
+
+Older standalone solution files live in [`legacy/`](legacy/).
+
 ## Notes
 
 - [DSA Patterns Cheat Sheet](notes/dsa-patterns-cheat-sheet.md) — full FAANG FAQ patterns cheat sheet in readable Markdown: every pattern with signals, core logic, why optimal, JavaScript templates, gotchas, FAQ order, warm-ups, BFS/DFS toolkit pages, and Byte Sized Algorithms visual lesson links.
